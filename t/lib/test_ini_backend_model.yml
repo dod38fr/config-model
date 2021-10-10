@@ -1,0 +1,180 @@
+---
+- name: IniTest
+  element:
+  - name: foo
+    type: list
+    cargo:
+      type: leaf
+      value_type: uniline
+  - name: bar
+    alias: foo
+  - name: baz
+    type: leaf
+    value_type: uniline
+  - name: class1
+    type: node
+    config_class_name: IniTest::Class
+  - name: class2
+    alias: class1
+  rw_config:
+    backend: IniFile
+    file: test.ini
+    auto_create: 1
+    auto_delete: 1
+    config_dir: /etc/
+- name: IniTest2
+  element:
+  - name: foo
+    type: list
+    cargo:
+      type: leaf
+      value_type: uniline
+  - name: bar
+    alias: foo
+  - name: baz
+    type: leaf
+    value_type: uniline
+  - name: class1
+    type: node
+    config_class_name: IniTest::Class
+  - name: class2
+    alias: class1
+  rw_config:
+    backend: IniFile
+    file: test.ini
+    auto_create: 1
+    comment_delimiter: ;
+    config_dir: /etc/
+- name: IniTest3
+  element:
+  - name: foo
+    type: list
+    cargo:
+      type: leaf
+      value_type: uniline
+  - name: bar
+    alias: foo
+  - name: baz
+    type: leaf
+    value_type: uniline
+  - name: class1
+    type: node
+    config_class_name: IniTest::Class
+  - name: class2
+    alias: class1
+  rw_config:
+    backend: IniFile
+    file: test.ini
+    auto_create: 1
+    comment_delimiter: '#;'
+    config_dir: /etc/
+- name: IniTest::Class
+  element:
+  - name: lista
+    type: list
+    cargo:
+      type: leaf
+      value_type: uniline
+  - name: listb
+    alias: lista
+- name: AutoIni
+  accept:
+  - pattern: class.*
+    type: node
+    config_class_name: AutoIniClass
+  - pattern: .*
+    type: list
+    cargo:
+      type: leaf
+      value_type: uniline
+  rw_config:
+    backend: IniFile
+    file: test.ini
+    auto_create: 1
+    config_dir: /etc/
+- name: AutoIniClass
+  accept:
+  - pattern: .*
+    type: list
+    cargo:
+      type: leaf
+      value_type: uniline
+- name: MyClass
+  element:
+  - name: foo
+    type: list
+    cargo:
+      type: leaf
+      value_type: uniline
+  - name: bar
+    alias: foo
+  - name: baz
+    type: leaf
+    value_type: uniline
+  - name: any_ini_class
+    type: hash
+    index_type: string
+    cargo:
+      type: node
+      config_class_name: AutoIniClass
+  rw_config:
+    backend: IniFile
+    file: test.ini
+    auto_create: 1
+    config_dir: /etc/
+    store_class_in_hash: any_ini_class
+- name: IniCheck
+  element:
+  - name: foo
+    type: check_list
+    choice: [foo1, foo2, bar1]
+  - name: bar
+    alias: foo
+  - name: baz
+    type: leaf
+    value_type: uniline
+  - name: class1
+    type: node
+    config_class_name: IniCheckList::Class
+  - name: class2
+    alias: class1
+  rw_config:
+    backend: IniFile
+    file: test.ini
+    auto_create: 1
+- name: IniCheckList::Class
+  element:
+  - name: lista
+    type: check_list
+    choice: [lista1, lista2, lista3, nolist]
+- name: IniDQuotes
+  element:
+  - name: baz
+    type: leaf
+    value_type: string
+  - name: a_list
+    type: list
+    cargo:
+      type: leaf
+      value_type: uniline
+  rw_config:
+    backend: IniFile
+    file: test.ini
+    auto_create: 1
+    quote_value: shell_style
+- name: ForceLowerCase
+  element:
+  - name: baz
+    type: leaf
+    value_type: uniline
+  - name: obj
+    type: node
+    config_class_name: IniTest::Class
+  rw_config:
+    backend: IniFile
+    file: test.ini
+    auto_create: 1
+    force_lc_key: 1
+    force_lc_section: 1
+    force_lc_value: 1
+    quote_value: shell_style

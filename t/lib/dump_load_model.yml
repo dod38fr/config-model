@@ -1,0 +1,271 @@
+---
+- name: SubSlave2
+  element:
+  - name: aa2
+    type: leaf
+    value_type: string
+  - name: ab2
+    alias: aa2
+  - name: ac2
+    alias: aa2
+  - name: ad2
+    alias: aa2
+  - name: Z
+    alias: aa2
+  gist: 'aa2: {aa2}'
+- name: CopyrightContent
+  element:
+  - name: Files
+    type: list
+    cargo:
+      type: leaf
+      value_type: uniline
+  - name: short-name
+    type: leaf
+    value_type: uniline
+- name: SubSlave
+  element:
+  - name: aa
+    type: leaf
+    value_type: string
+  - name: ab
+    alias: aa
+  - name: ac
+    alias: aa
+  - name: ad
+    alias: aa
+  - name: sub_slave
+    type: node
+    config_class_name: SubSlave2
+- name: X_base_class2
+  element:
+  - name: X
+    type: leaf
+    value_type: enum
+    choice: [Av, Bv, Cv]
+  class_description: rather dummy class to check include feature
+- name: X_base_class
+  include: X_base_class2
+- name: SlaveZ
+  include: X_base_class
+  include_after: Z
+  element:
+  - name: Z
+    type: leaf
+    value_type: enum
+    choice: [Av, Bv, Cv]
+  - name: X-Y-Z
+    alias: Z
+  - name: DX
+    type: leaf
+    value_type: enum
+    choice: [Av, Bv, Cv, Dv]
+    default: Dv
+- name: SlaveY
+  include: X_base_class
+  element:
+  - name: std_id
+    type: hash
+    index_type: string
+    cargo:
+      type: node
+      config_class_name: SlaveZ
+  - name: sub_slave
+    type: node
+    config_class_name: SubSlave
+  - name: warp2
+    type: warped_node
+    config_class_name: SubSlave
+    morph: 1
+    warp:
+      follow:
+        f1: '! tree_macro'
+      rules:
+      - when: $f1 eq 'mXY'
+        apply:
+          config_class_name: SubSlave2
+      - when: $f1 eq 'XZ'
+        apply:
+          config_class_name: SubSlave2
+  - name: Y
+    type: leaf
+    value_type: enum
+    choice: [Av, Bv, Cv]
+- name: Master
+  element:
+  - name: std_id
+    type: hash
+    index_type: string
+    cargo:
+      type: node
+      config_class_name: SlaveZ
+  - name: a.string
+    type: leaf
+    value_type: uniline
+  - name: lista
+    type: list
+    cargo:
+      type: leaf
+      value_type: string
+  - name: listb
+    alias: lista
+  - name: listc
+    alias: lista
+  - name: list.d
+    alias: lista
+  - name: hash_a
+    type: hash
+    index_type: string
+    cargo:
+      type: leaf
+      value_type: string
+    summary: hash_* summary
+  - name: hash_b
+    alias: hash_a
+  - name: hash.c
+    alias: hash_a
+  - name: ordered_hash
+    type: hash
+    index_type: string
+    cargo:
+      type: leaf
+      value_type: string
+    ordered: 1
+  - name: ordered_hash_of_node
+    type: hash
+    index_type: string
+    cargo:
+      type: node
+      config_class_name: SubSlave2
+    ordered: 1
+  - name: olist
+    type: list
+    cargo:
+      type: node
+      config_class_name: SlaveZ
+  - name: olist2
+    type: list
+    cargo:
+      type: node
+      config_class_name: SubSlave2
+  - name: FileStanza
+    type: list
+    cargo:
+      type: node
+      config_class_name: CopyrightContent
+  - name: bool_list
+    type: list
+    cargo:
+      type: leaf
+      value_type: boolean
+  - name: int_list_with_max
+    type: list
+    cargo:
+      type: leaf
+      value_type: integer
+      max: 10
+  - name: tree_macro
+    type: leaf
+    value_type: enum
+    choice: [XY, XZ, mXY]
+    help:
+      XY: XY help
+      XZ: XZ help
+      mXY: mXY help
+  - name: warp
+    type: warped_node
+    config_class_name: SlaveY
+    morph: 1
+    warp:
+      follow:
+        f1: '! tree_macro'
+      rules:
+      - when: $f1 eq 'mXY'
+        apply:
+          config_class_name: SlaveY
+      - when: $f1 eq 'XZ'
+        apply:
+          config_class_name: SlaveZ
+  - name: slave_y
+    type: node
+    config_class_name: SlaveY
+  - name: string_with_def
+    type: leaf
+    value_type: string
+    default: yada yada
+  - name: a_uniline
+    type: leaf
+    value_type: uniline
+  - name: a_uniline_with_default
+    type: leaf
+    value_type: uniline
+    default: yada yada
+  - name: a_string
+    type: leaf
+    value_type: string
+  - name: a_string2
+    type: leaf
+    value_type: string
+  - name: a_string_to_test_newline
+    type: leaf
+    value_type: string
+  - name: another_string
+    type: leaf
+    value_type: string
+    mandatory: 1
+  - name: hidden_string
+    type: leaf
+    value_type: string
+    level: hidden
+    warp:
+      follow:
+        f1: '! tree_macro'
+      rules:
+      - when: $f1 eq 'XZ'
+        apply:
+          level: normal
+  - name: int_v
+    type: leaf
+    value_type: integer
+    default: '10'
+    max: 15
+    min: 5
+  - name: alpha_check_list
+    type: check_list
+    choice: [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, 
+      X, Y, Z]
+  - name: my_check_list
+    type: check_list
+    refer_to: '- hash_a + ! hash_b'
+  - name: my_reference
+    type: leaf
+    value_type: reference
+    refer_to: '- hash_a + ! hash_b'
+  - name: plain_object
+    type: node
+    config_class_name: SubSlave2
+  - name: warped_node_list
+    type: list
+    cargo:
+      type: warped_node
+      config_class_name: SubSlave
+      morph: 1
+      warp:
+        follow:
+          f1: '! tree_macro'
+        rules:
+        - when: $f1 eq 'mXY'
+          apply:
+            config_class_name: SubSlave2
+        - when: $f1 eq 'XZ'
+          apply:
+            config_class_name: SubSlave2
+  class_description: Master description
+  description:
+    tree_macro: controls behavior of other elements
+  level:
+    important:
+    - lista
+    - hash_a
+    - tree_macro
+    - int_v

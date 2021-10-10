@@ -15,7 +15,7 @@ use strict;
 use lib "t/lib";
 use boolean;
 
-my $dump_model_file = 'dump_load_model.pl';
+my $dump_model_file = 'dump_load_model.yml';
 
 Test::Log::Log4perl->ignore_priority("info");
 

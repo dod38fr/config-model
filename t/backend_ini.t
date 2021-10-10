@@ -30,7 +30,7 @@ my @with_semicolon_comment = my @with_one_semicolon_comment = my @with_hash_comm
 for (@with_semicolon_comment) { s/#/;/; } ;
 for (@with_one_semicolon_comment) { s/# foo2/; foo2/; } ;
 
-# models are stored in t/lib/test_ini_backend_model.pl
+# models are stored in t/lib/test_ini_backend_model.yml
 sub init_backend_test ($test_class, $test_data, $instance_name, $config_dir = undef) {
     my @orig      = @$test_data ;
 
@@ -49,7 +49,7 @@ sub init_backend_test ($test_class, $test_data, $instance_name, $config_dir = un
         instance_name   => $instance_name,
         root_class_name => $test_class,
         root_dir        => $wr_dir,
-        model_file      => 'test_ini_backend_model.pl',
+        model_file      => 'test_ini_backend_model.yml',
         config_dir      => $config_dir, # optional
     );
 
