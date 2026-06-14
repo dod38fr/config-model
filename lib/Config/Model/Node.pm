@@ -12,6 +12,7 @@ use Config::Model::Exception;
 use Config::Model::Loader;
 use Config::Model::Dumper;
 use Config::Model::DumpAsData;
+use Config::Model::DumpAsYaml;
 use Config::Model::Report;
 use Config::Model::TreeSearcher;
 use Config::Model::Describe;
@@ -890,7 +891,7 @@ sub load ($self, @args) {
 }
 
 sub load_yaml ($self, @args) {
-    my %args         = _resolve_arg_shortcut(\@args, 'yaml');
+    my %args = resolve_arg_shortcut(\@args, 'yaml');
 
     my $yaml_str = delete $args{yaml};
     my $check = $self->_check_check( $args{check} );
@@ -1012,6 +1013,12 @@ sub dump_tree ($self, %args) {
     }
     my $dumper = Config::Model::Dumper->new;
     return $dumper->dump_tree( node => $self, %args );
+}
+
+sub dump_as_yaml ($self, %args) {
+    $self->init();
+    my $dumper = Config::Model::DumpAsYaml->new;
+    return $dumper->dump_as_yaml( node => $self, %args );
 }
 
 sub migrate ($self, @args) {
