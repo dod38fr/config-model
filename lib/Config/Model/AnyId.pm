@@ -305,12 +305,8 @@ sub create_default_content {
     $self->auto_vivify($idx);
 
     my $v_obj = $self->_fetch_with_id($idx);
-    if ( $v_obj->get_type eq 'leaf' ) {
-        $v_obj->store( $def );
-    }
-    else {
-        $v_obj->load( $def );
-    }
+    $v_obj->store( $def );
+
     return;
 }
 
@@ -949,6 +945,15 @@ sub auto_vivify {
             Config::Model::Exception::Model->throw(
                 object  => $self,
                 message => "Setting $parm value in a $type does not make sense."
+            );
+        }
+    }
+
+    if ($self->{default_with_init}) {
+        if ($cargo_type =~ /node/) {
+            Config::Model::Exception::Model->throw(
+                object  => $self,
+                message => "Cannot use default_with_init on list of $cargo_type."
             );
         }
     }
