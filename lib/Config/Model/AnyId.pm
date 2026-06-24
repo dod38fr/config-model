@@ -953,7 +953,7 @@ sub auto_vivify {
         if ($cargo_type =~ /node/) {
             Config::Model::Exception::Model->throw(
                 object  => $self,
-                message => "Cannot use default_with_init on list of $cargo_type."
+                message => "Cannot use default_with_init on list of ".$self->get_type()
             );
         }
     }
