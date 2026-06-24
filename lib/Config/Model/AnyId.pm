@@ -923,25 +923,24 @@ my %can_override_class = (
 sub auto_vivify {
     my ( $self, $idx ) = @_;
     my %cargo_args = %{ $self->cargo };
-    my $class      = delete $cargo_args{class};    # to override class in cargo
+    my $override_class = delete $cargo_args{class};    # to override class in cargo
 
     my $cargo_type = delete $cargo_args{type};
 
-    Config::Model::Exception::Model->throw(
-        object  => $self,
-        message => "unknown '$cargo_type' cargo type:  "
-            . "in cargo_args. Expected "
-            . join( ' or ', keys %element_default_class )
-    ) unless defined $element_default_class{$cargo_type};
+    unless (defined $element_default_class{$cargo_type}) {
+        my $msg = sprintf("unknown '%s' cargo type in cargo_args. Expected %s",
+                          $cargo_type, join( ' or ', keys %element_default_class ));
+        Config::Model::Exception::Model->throw(object  => $self, message => $msg);
+    }
 
     my $el_class = 'Config::Model::' . $element_default_class{$cargo_type};
 
-    if ( defined $class ) {
+    if ( defined $override_class ) {
         Config::Model::Exception::Model->throw(
             object  => $self,
-            message => "$cargo_type class " . "cannot be overidden by '$class'"
+            message => "$cargo_type class cannot be overidden by '$override_class'"
         ) unless $can_override_class{$cargo_type};
-        $el_class = $class;
+        $el_class = $override_class;
     }
 
     foreach my $parm (qw/default upstream_default/) {
