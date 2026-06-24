@@ -210,7 +210,6 @@ sub create_default ($self) {
     # hash is empty so create empty element for default keys
     my $def = $self->get_default_keys;
     map { $self->_store( $_, undef ) } @$def;
-    $self->create_default_with_init;
     return;
 }
 

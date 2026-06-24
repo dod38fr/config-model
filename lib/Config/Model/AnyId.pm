@@ -94,9 +94,6 @@ has has_fixes => (
 my @common_int_params = qw/min_index max_index max_nb auto_create_ids/;
 has \@common_int_params => ( is => 'ro', isa => 'Maybe[Int]' );
 
-my @common_hash_params = qw/default_with_init/;
-has \@common_hash_params => ( is => 'ro', isa => 'Maybe[HashRef]' );
-
 my @common_list_params = qw/allow_keys default_keys auto_create_keys/;
 has \@common_list_params => (
     is => 'ro',
@@ -111,7 +108,7 @@ my @common_str_params = qw/allow_keys_from allow_keys_matching follow_keys_from
 has \@common_str_params => ( is => 'ro', isa => 'Maybe[Str]' );
 
 my @common_params =
-    ( @common_int_params, @common_str_params, @common_list_params, @common_hash_params );
+    ( @common_int_params, @common_str_params, @common_list_params );
 my @allowed_warp_params = ( @common_params, qw/level convert/ );
 
 around BUILDARGS => sub {
@@ -276,40 +273,6 @@ sub set_properties ($self, %raw_args) {
     return;
 }
 
-sub create_default_with_init {
-    my $self = shift;
-    my $idx = shift;
-
-    return unless defined $self->{default_with_init};
-
-    say "default_with_init is deprecated. Please use a add_content_check methods instead.";
-
-    my $h = $self->{default_with_init};
-    foreach my $def_key ( keys %$h ) {
-        $self->create_default_content($def_key);
-    }
-    return;
-}
-
-sub create_default_content {
-    my $self = shift;
-    my $idx = shift //  die "missing index";
-
-    return unless defined $self->{default_with_init};
-
-    my $def = $self->{default_with_init}{$idx};
-    return unless defined $def; # no default content to create for $idx
-
-    return if $self->_defined($idx) ; # object already created
-
-    $self->auto_vivify($idx);
-
-    my $v_obj = $self->_fetch_with_id($idx);
-    $v_obj->store( $def );
-
-    return;
-}
-
 sub max {
     my $self = shift;
     carp $self->name, ": max param is deprecated, use max_index\n";
@@ -378,9 +341,6 @@ sub get_default_keys {
 
     push @res, @{ $self->{default_keys} }
         if defined $self->{default_keys};
-
-    push @res, keys %{ $self->{default_with_init} }
-        if defined $self->{default_with_init};
 
     return wantarray ? @res : \@res;
 }
@@ -725,9 +685,6 @@ sub fetch_with_id ($self, @args) {
         or $check eq 'no';
 
     if ( $ok or $check eq 'no' ) {
-        # create another method
-        $self->create_default_content($idx); # no-op if idx exists
-
         $self->auto_vivify($idx) unless $self->_defined($idx);
         return $self->_fetch_with_id($idx);
     }
@@ -950,12 +907,10 @@ sub auto_vivify {
     }
 
     if ($self->{default_with_init}) {
-        if ($cargo_type =~ /node/) {
-            Config::Model::Exception::Model->throw(
-                object  => $self,
-                message => "Cannot use default_with_init on list of ".$self->get_type()
-            );
-        }
+        Config::Model::Exception::Model->throw(
+            object  => $self,
+            message => "default_with_init is obsolete"
+        );
     }
 
     my @common_args = (

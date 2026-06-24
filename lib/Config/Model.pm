@@ -1123,8 +1123,7 @@ sub translate_id_default_info {
 
     my $def_info = delete $info->{default};
     if ( ref($def_info) eq 'HASH' ) {
-        $info->{default_with_init} = $def_info;
-        $self->show_legacy_issue([ $warn, "Use default_with_init" ]);
+        $self->show_legacy_issue([ "$config_class_name->$elt_name: 'default' parameter for HASH is obsolete" ], "die");
     }
     elsif ( ref($def_info) eq 'ARRAY' ) {
         $info->{default_keys} = $def_info;
