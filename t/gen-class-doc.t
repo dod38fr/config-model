@@ -13,7 +13,7 @@ use lib "t/lib";
 
 my ($model, $trace) = init_test();
 
-$model->load( 'Master', 'Config/Model/models/Master.pl' );
+$model->load( 'Master', 'Config/Model/models/Master.yml' );
 ok( 1, "big_model loaded" );
 
 $model->augment_config_class(

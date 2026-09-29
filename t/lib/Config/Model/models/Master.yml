@@ -1,0 +1,206 @@
+---
+- name: SubSlave2
+  element:
+  - name: aa2
+    type: leaf
+    value_type: string
+  - name: ab2
+    alias: aa2
+  - name: ac2
+    alias: aa2
+  - name: ad2
+    alias: aa2
+  - name: Z
+    alias: aa2
+  description:
+    Z: Z comme zorro
+- name: SubSlave
+  element:
+  - name: aa
+    type: leaf
+    value_type: string
+  - name: ab
+    alias: aa
+  - name: ac
+    alias: aa
+  - name: ad
+    alias: aa
+  - name: sub_slave
+    type: node
+    config_class_name: SubSlave2
+- name: X_base_class2
+  element:
+  - name: X
+    type: leaf
+    value_type: enum
+    choice: [Av, Bv, Cv]
+  class_description: rather dummy class to check include feature
+- name: X_base_class
+  include: X_base_class2
+- name: SlaveZ
+  element:
+  - name: Z
+    type: leaf
+    value_type: enum
+    choice: [Av, Bv, Cv]
+  - name: DX
+    type: leaf
+    value_type: enum
+    choice: [Av, Bv, Cv, Dv]
+    default: Dv
+  accept:
+  - w.*
+  - type: leaf
+    value_type: uniline
+  include: X_base_class
+  include_after: Z
+- name: SlaveY
+  element:
+  - name: std_id
+    type: hash
+    index_type: string
+    cargo:
+      type: node
+      config_class_name: SlaveZ
+  - name: sub_slave
+    type: node
+    config_class_name: SubSlave
+  - name: warp2
+    type: warped_node
+    config_class_name: SubSlave
+    morph: 1
+    warp:
+      follow:
+        f1: '! tree_macro'
+      rules:
+      - when: $f1 eq 'mXY'
+        apply:
+          config_class_name: SubSlave2
+      - when: $f1 eq 'XZ'
+        apply:
+          config_class_name: SubSlave2
+  - name: Y
+    type: leaf
+    value_type: enum
+    choice: [Av, Bv, Cv]
+  include: X_base_class
+- name: Master
+  element:
+  - name: std_id
+    type: hash
+    index_type: string
+    cargo:
+      type: node
+      config_class_name: SlaveZ
+  - name: lista
+    type: list
+    cargo:
+      type: leaf
+      value_type: string
+  - name: listb
+    alias: lista
+  - name: hash_a
+    type: hash
+    index_type: string
+    cargo:
+      type: leaf
+      value_type: string
+  - name: hash_b
+    alias: hash_a
+  - name: ordered_hash
+    type: hash
+    index_type: string
+    cargo:
+      type: leaf
+      value_type: string
+    ordered: 1
+  - name: olist
+    type: list
+    cargo:
+      type: node
+      config_class_name: SlaveZ
+  - name: tree_macro
+    type: leaf
+    value_type: enum
+    choice: [XY, XZ, mXY]
+    help:
+      XY: XY help
+      XZ: XZ help
+      mXY: mXY help
+  - name: warp
+    type: warped_node
+    config_class_name: SlaveY
+    morph: 1
+    warp:
+      follow:
+        f1: '! tree_macro'
+      rules:
+      - when: $f1 eq 'mXY'
+        apply:
+          config_class_name: SlaveY
+      - when: $f1 eq 'XZ'
+        apply:
+          config_class_name: SlaveZ
+  - name: slave_y
+    type: node
+    config_class_name: SlaveY
+  - name: string_with_def
+    type: leaf
+    value_type: string
+    default: yada yada
+  - name: a_uniline
+    type: leaf
+    value_type: uniline
+    default: yada yada
+  - name: a_string
+    type: leaf
+    value_type: string
+    mandatory: 1
+  - name: hidden_string
+    type: leaf
+    value_type: string
+    level: hidden
+    warp:
+      follow:
+        f1: '! tree_macro'
+      rules:
+      - when: $f1 eq 'XZ'
+        apply:
+          level: normal
+  - name: int_v
+    type: leaf
+    value_type: integer
+    default: '10'
+    max: 15
+    min: 5
+  - name: my_check_list
+    type: check_list
+    refer_to: '- hash_a + ! hash_b'
+  - name: a_boolean
+    type: leaf
+    value_type: boolean
+  - name: yes_no_boolean
+    type: leaf
+    value_type: boolean
+    upstream_default: yes
+    write_as: [no, yes]
+  - name: my_reference
+    type: leaf
+    value_type: reference
+    refer_to: '- hash_a + ! hash_b'
+  author: Dominique Dumont
+  class_description: |-
+    Master configuration class is a wonderful test class
+    widely used in Config::Model self tests
+  copyright:
+  - 2005-2011, Dominique Dumont
+  description:
+    tree_macro: controls behavior of other elements
+    hidden_string: shy text
+  level:
+    important:
+    - lista
+    - hash_a
+    - tree_macro
+    - int_v
+  license: LGPL-2

@@ -13,7 +13,7 @@ use lib "t/lib";
 
 my ($model, $trace) = init_test();
 
-my @models = $model->load( Master => 'Config/Model/models/Master.pl' );
+my @models = $model->load( Master => 'Config/Model/models/Master.yml' );
 
 is_deeply(
     \@models,
@@ -157,4 +157,3 @@ is_deeply( \@expected, [], "iterator explored all items" );
 memory_cycle_ok($model, "memory cycle");
 
 done_testing;
-

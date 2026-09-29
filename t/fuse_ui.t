@@ -57,7 +57,7 @@ my $wr_root = setup_test_dir();
 my $fused = $wr_root->child('fused');
 $fused->mkpath( { mode => oct(755) } );
 
-$model->load( Master => 'Config/Model/models/Master.pl' );
+$model->load( Master => 'Config/Model/models/Master.yml' );
 
 $model->augment_config_class(
     name    => 'Master',

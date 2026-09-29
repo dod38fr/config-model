@@ -18,7 +18,7 @@ Test::Log::Log4perl->ignore_priority("info");
 
 my ($model, $trace) = init_test();
 
-$model->load(Master => 'Config/Model/models/Master.pl');
+$model->load(Master => 'Config/Model/models/Master.yml');
 ok( 1, "loaded big_model" );
 
 $model->augment_config_class(

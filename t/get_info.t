@@ -17,7 +17,7 @@ use open      qw(:std :utf8);    # undeclared streams in UTF-8
 my ($model, $trace) = init_test();
 
 
-$model->load(Master => 'Config/Model/models/Master.pl');
+$model->load(Master => 'Config/Model/models/Master.yml');
 ok( 1, "loaded big_model" );
 
 my $inst = $model->instance(
