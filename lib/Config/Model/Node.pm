@@ -85,8 +85,11 @@ sub fetch_gist {
     my $gist = $self->gist // '';
     # handle hash or list element count
     $gist =~ s!\@\{([\w -]+)\}!$self->grab($1)->fetch_size!ge;
-    # handle element value
-    $gist =~ s!{([\w -]+)}!$self->grab($1)->fetch // ''!ge;
+
+    # handle element value. gist is used in UI. objects with mandatory
+    # values are not valid right after creation, so we don't want to
+    # raise an exception, hence check is no.
+    $gist =~ s!{([\w -]+)}!$self->grab($1)->fetch(check => 'no') // ''!ge;
 
     # cleanup extra white spaces
     $gist =~ s!\s+! !g;
