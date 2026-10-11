@@ -397,14 +397,13 @@ sub _assert_leaf_cargo {
 }
 
 sub sort_algorithm {
-    return sub { $_[0]->fetch cmp $_[1]->fetch; };
+    return sub { $_[0]->fetch_gist cmp $_[1]->fetch_gist; };
 }
 
 ## no critic (Subroutines::ProhibitBuiltinHomonyms)
 sub sort {
     my $self = shift;
 
-    $self->_assert_leaf_cargo;
     $self->_sort_data( $self->sort_algorithm );
 
     my $has_changed = $self->_reindex;
@@ -659,6 +658,8 @@ Parameters: C<< ( value1, [ value2 ... ] ) >>
 Insert C<zz> value on C<xxx> list so that existing alphanumeric order is preserved.
 C<insort> yields unpexpected results when called on an unsorted list.
 
+This method cannot be used on a list of nodes.
+
 =head2 store
 
 Equivalent to push_x. This method is provided to help write
@@ -687,7 +688,17 @@ Example:
 
 =head2 sort
 
-Sort the content of the list. Can only be called on list of leaf.
+Sort the content of the list according to the gist of the value. The
+gist of a value is a very rough summary of its content. See
+L<Config::Model::Value/"fetch_gist">,
+L<Config::Model::HashId/"fetch_gist">,
+L<Config::Model::ListId/"fetch_gist"> and
+L<Config::Model::CheckList/"fetch_gist">.
+
+The gist of a node is also a summary of the node content, but the gist
+is defined in the model of the Node. See C<gist> item in
+L<Config::Mode::Node/"Configuration class declaration"> and
+L<Config::Model::Node/"fetch_gist">.
 
 =head2 swap
 

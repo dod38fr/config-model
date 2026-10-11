@@ -638,6 +638,24 @@ subtest "test gist on list of nodes" => sub {
     is($l->fetch_gist, 'joe dalton,aver...', "truncated gist");
 };
 
+subtest "sort list of nodes with gist" => sub {
+    my $list = $root->fetch_element('named_list');
+    $list->clear;
+    my @list = qw/Marc Joe Albert Mike/;
+    my $i=0;
+
+    foreach my $in (@list) {
+        $list->fetch_with_id($i++)->fetch_element('name')->store($in);
+    }
+
+    $list->sort();
+
+    my $j=0;
+    foreach my $out (sort @list) {
+        is($list->fetch_with_id($j++)->fetch_element_value('name'), $out,"$out was sorted");
+    }
+};
+
 memory_cycle_ok( $model, "memory cycles" );
 
 done_testing;
