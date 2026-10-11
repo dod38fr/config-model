@@ -1832,6 +1832,13 @@ sub fetch_summary ($self, @args) {
     return $value;
 }
 
+sub fetch_gist ($self) {
+    my $value = $self->fetch(check => 'no') // '';
+    $value =~ s/\n/ /g;
+    $value = substr( $value, 0, 15 ) . '...' if length($value) > 15;
+    return $value;
+}
+
 sub fetch ($self, @args) {
     my %args = @args > 1 ? @args : ( mode => $args[0] );
     my $mode   = $args{mode}   || 'backend';
@@ -2917,6 +2924,13 @@ mandatory value leads to an exception.
 
 Returns a truncated value when the value is a string or uniline that
 is too long to be displayed.
+
+=head2 fetch_gist
+
+Returns the gist of the value, i.e. the value, truncated to 15 char.
+
+The gist value should be used in UI or in user messages, but should
+not be persisted.
 
 =head2 user_value
 
