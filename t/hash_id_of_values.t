@@ -534,6 +534,17 @@ $hwclc->fetch_with_id('Debian')->store('DebV');
 $hwclc->fetch_with_id('Grip')->store('GripV');
 eq_or_diff( [ $hwclc->fetch_all_indexes ], [qw/debian grip/], "check converted ids" );
 
+subtest "test gist" => sub{
+    my $h = $root->fetch_element('ordered_hash');
+    $h->clear;
+    $h->fetch_with_id('key_1')->store('dont care');
+    $h->fetch_with_id('key_2')->store('dont care');
+    is($h->fetch_gist, 'key_1,key_2',"small gist");
+
+    $h->fetch_with_id('a_very_long_key')->store('dont care');
+    is($h->fetch_gist, 'key_1,key_2,a_v...',"truncated gist");
+};
+
 memory_cycle_ok( $model, "check memory cycles" );
 
 done_testing;

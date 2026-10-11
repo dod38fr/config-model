@@ -148,6 +148,13 @@ sub get_info ($self) {
     return @items;
 }
 
+sub fetch_gist ($self) {
+    my @v = $self->fetch_all_indexes(check => 'no');
+    my $str = join(",", @v);
+    $str = substr( $str, 0, 15 ) . '...' if length($str) > 15;
+    return $str;
+}
+
 # important: return the actual size (not taking into account auto-created stuff)
 sub fetch_size ($self) {
     return scalar keys %{ $self->{data} };
@@ -576,6 +583,14 @@ Returns C<hash>.
 =head2 fetch_size
 
 Returns the number of elements of the hash.
+
+=head2 fetch_gist
+
+Returns the gist of the hash, i.e. a string containg the
+list of hash keys, truncated to 15 char.
+
+The gist value should be used in UI or in user messages, but should
+not be persisted.
 
 =head2 sort
 
