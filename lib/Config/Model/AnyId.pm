@@ -282,7 +282,7 @@ sub create_default_with_init {
 
     return unless defined $self->{default_with_init};
 
-    say "default_with_init will soon be deprecated. Please use a add_content_check methods instead.";
+    say "default_with_init is deprecated. Please use a add_content_check methods instead.";
 
     my $h = $self->{default_with_init};
     foreach my $def_key ( keys %$h ) {
@@ -1255,30 +1255,6 @@ functions are used on an I<empty> hash.
 You can use C<< default_keys => 'foo' >>,
 or C<< default_keys => ['foo', 'bar'] >>.
 
-=item default_with_init
-
-To perform special set-up on children nodes you can also use
-
-   default_with_init =>  {
-      foo => 'X=Av Y=Bv',
-      bar => 'Y=Av Z=Cv'
-   }
-
-When the hash contains leaves, you can also use:
-
-   default_with_init => {
-       def_1 => 'def_1 stuff',
-       def_2 => 'def_2 stuff'
-   }
-
-With a list, you must use numeric keys:
-
-   default_with_init => {
-       0 => 'def_1 stuff',
-       1 => 'def_2 stuff'
-   },
-
-
 =item migrate_keys_from
 
 Specifies that the keys of the hash are copied from another hash in
@@ -1509,8 +1485,6 @@ object (as declared in the model unless they were warped):
 
 =item default_keys
 
-=item default_with_init
-
 =item follow_keys_from
 
 =item auto_create_ids
@@ -1541,7 +1515,7 @@ Returns undef if the requested info is not provided in the model.
 =head2 get_default_keys
 
 Returns a list (or a list ref) of the current default keys. These keys
-can be set by the C<default_keys> or C<default_with_init> parameters
+can be set by the C<default_keys> parameters
 or by the other hash pointed by C<follow_keys_from> parameter.
 
 =head2 name
