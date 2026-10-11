@@ -55,6 +55,13 @@ $model->create_config_class(
                 config_class_name => 'Slave'
             },
         },
+        named_list => {
+            type  => 'list',
+            cargo => {
+                type              => 'node',
+                config_class_name => 'Named'
+            },
+        },
         list_that_needs_foo => {
             type => 'list',
             class => 'ListWithCheck',
@@ -118,6 +125,17 @@ $model->create_config_class(
             choice     => [qw/Av Bv Cv/]
         },
     ] );
+
+$model->create_config_class(
+    name    => "Named",
+    gist => '{name}',
+    element => [
+        [qw/name value/] => {
+            type       => 'leaf',
+            value_type => 'uniline',
+        },
+    ]
+);
 
 ok( 1, "config classes created" );
 
@@ -597,6 +615,28 @@ subtest "test that list contains foo" => sub {
     is($need_foo->fetch_with_id(2)->fetch, "foo", "check fixed list");
 };
 
+subtest "test gist on list of values" => sub {
+    my $l = $root->fetch_element('plain_list');
+    $l->clear;
+    my @set = qw/foo bar baz/;
+    $l->store_set(@set);
+    is($l->fetch_gist, join(',',@set), "small gist");
+
+    $l->push('a long value');
+    is($l->fetch_gist, join(',',@set).',a l...', "truncated gist");
+};
+
+subtest "test gist on list of nodes" => sub {
+    my $l = $root->fetch_element('named_list');
+    $l->clear;
+    my $set = [{name => 'joe dalton', value => 'mean'}];
+    $l->load_data($set);
+    is($l->fetch_gist, $set->[0]{name}, "small gist");
+
+    push $set->@*, {name => 'averell dalton', value => 'hungry'};
+    $l->load_data($set);
+    is($l->fetch_gist, 'joe dalton,aver...', "truncated gist");
+};
 
 memory_cycle_ok( $model, "memory cycles" );
 

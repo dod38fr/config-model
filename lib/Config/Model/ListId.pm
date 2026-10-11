@@ -150,6 +150,16 @@ sub _fetch_with_id {
     return $self->{data}[$idx];
 }
 
+sub fetch_gist ($self) {
+    my @v = map {
+        $self->fetch_with_id($_)->fetch_gist
+    } $self->fetch_all_indexes(check => 'no');
+
+    my $str = join(",", @v);
+    $str = substr( $str, 0, 15 ) . '...' if length($str) > 15;
+    return $str;
+}
+
 sub load {
     my ( $self, $string, %args ) = @_;
     my $check = $self->_check_check( $args{check} );    # I write too many checks.
@@ -560,6 +570,16 @@ Returns C<list>.
 =head2 fetch_size
 
 Returns the number of elements of the list.
+
+=head2 fetch_gist
+
+Returns the gist of the array, i.e. a string containg the
+list of value gist, truncated to 15 char.
+
+This applies to list of values or to list of nodes.
+
+The gist value should be used in UI or in user messages, but should
+not be persisted.
 
 =head2 load
 
