@@ -170,12 +170,10 @@ sub load {
 
     my $regex = qr/^(
                     (?:
-                             "
-                        (?: \\" | [^"] )*?
-                      "
+                      "(?: \\" | [^"] )*?" # quoted string
                     )
                     |
-                    [^,]+
+                    [^,]+ # plain string delimited by comma
                    )
                   /x;
 
@@ -183,6 +181,7 @@ sub load {
         $string =~ s/$regex// or last;
         my $tmp = $1;
 
+        # cleanup quoted string: remove surrounding quotes and escapes
         $tmp =~ s/^"|"$//g if defined $tmp;
         $tmp =~ s/\\"/"/g  if defined $tmp;
         push @set, $tmp;
