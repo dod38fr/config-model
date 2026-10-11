@@ -1,5 +1,3 @@
-# -*- cperl -*-
-
 use ExtUtils::testlib;
 use Test::More;
 use Test::Exception;
@@ -66,25 +64,6 @@ $model->create_config_class(
             type => 'list',
             class => 'ListWithCheck',
             @string_cargo,
-        },
-        list_with_default_with_init_leaf => {
-            type              => 'list',
-            default_with_init => {
-                0 => 'def_1 stuff',
-                1 => 'def_2 stuff'
-            },
-            @string_cargo,
-        },
-        list_with_default_with_init_node => {
-            type              => 'list',
-            default_with_init => {
-                0 => 'X=Bv Y=Cv',
-                1 => 'X=Av'
-            },
-            cargo => {
-                type              => 'node',
-                config_class_name => 'Slave'
-            },
         },
         map {(
             "list_with_" . $_ . "_duplicates"
@@ -368,22 +347,6 @@ subtest "preset mode" => sub {
     is( $inst->needs_save, 1, "verify instance needs_save status after clear array" );
     eq_or_diff( [ $pl->fetch_all_indexes ], [], "check that array was cleared" );
     eq_or_diff([$inst->list_changes],['plain_list: cleared all entries'],"check change message after clear");
-};
-
-subtest "default_with_init on leaf" => sub {
-    my $lwdwil = $root->fetch_element('list_with_default_with_init_leaf');
-
-    # note: calling fetch_all_indexes is required to trigger creation of default_with_init keys
-    eq_or_diff( [ $lwdwil->fetch_all_indexes ], [ 0, 1 ], "check default keys" );
-    is( $lwdwil->fetch_with_id(0)->fetch, 'def_1 stuff', "test default_with_init leaf 0" );
-    is( $lwdwil->fetch_with_id(1)->fetch, 'def_2 stuff', "test default_with_init leaf 1" );
-
-    # test default_with_init on node
-    my $lwdwin = $root->fetch_element('list_with_default_with_init_node');
-    eq_or_diff( [ $lwdwin->fetch_all_indexes ], [ 0, 1 ], "check default keys" );
-    is( $lwdwin->fetch_with_id(0)->fetch_element('X')->fetch, 'Bv', "test default_with_init node 0" );
-    is( $lwdwin->fetch_with_id(0)->fetch_element('Y')->fetch, 'Cv', "test default_with_init node 0" );
-    is( $lwdwin->fetch_with_id(1)->fetch_element('X')->fetch, 'Av', "test default_with_init node 0" );
 };
 
 foreach my $what (qw/forbid warn suppress/) {

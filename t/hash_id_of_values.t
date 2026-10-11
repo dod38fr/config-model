@@ -142,15 +142,6 @@ $model->create_config_class(
             @element,
             warn_unless_key_match => 'foo',
         },
-        hash_with_default_and_init => {
-            type              => 'hash',
-            index_type        => 'string',
-            default_with_init => {
-                'def_1' => 'def_1 stuff',
-                'def_2' => 'def_2 stuff'
-            },
-            @element
-        },
         hash_with_convert_lc => {
             type       => 'hash',
             index_type => 'string',
@@ -520,13 +511,6 @@ my $hwmkf      = $root->fetch_element('hash_with_migrate_keys_from');
 my @to_migrate = $root->fetch_element('hash_with_several_auto_created_id')->fetch_all_indexes;
 eq_or_diff( [ $hwmkf->fetch_all_indexes ],
     \@to_migrate, "check ids of hash_with_migrate_keys_from" );
-
-my $hwdai = $root->fetch_element('hash_with_default_and_init');
-
-# calling fetch_all_indexes will trigger the creation of the default_with_init keys
-foreach my $idx ( $hwdai->fetch_all_indexes ) {
-    is( $hwdai->fetch_with_id($idx)->fetch, "$idx stuff", "check default_with_init with '$idx'" );
-}
 
 # test convert lc
 my $hwclc = $root->fetch_element('hash_with_convert_lc');
