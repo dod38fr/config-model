@@ -86,10 +86,7 @@ sub fetch_gist {
     # handle hash or list element count
     $gist =~ s!\@\{([\w -]+)\}!$self->grab($1)->fetch_size!ge;
 
-    # handle element value. gist is used in UI. objects with mandatory
-    # values are not valid right after creation, so we don't want to
-    # raise an exception, hence check is no.
-    $gist =~ s!{([\w -]+)}!$self->grab($1)->fetch(check => 'no') // ''!ge;
+    $gist =~ s!{([\w -]+)}!$self->grab($1)->fetch_gist() // ''!ge;
 
     # cleanup extra white spaces
     $gist =~ s!\s+! !g;
@@ -1313,11 +1310,17 @@ String used to construct a summary of the content of a node. This
 parameter is used by user interface to show users the gist of the
 content of this node. This parameter has no other effect. This string
 may contain element values in the form "C<{foo} and
-@{a_hash_or_list}>". When constructing the gist, C<{foo}> is replaced
-by the value of element C<foo>, and C<@{a_hash_of_list}> is replaced
-by the number of elements of the hash or list element.
+@{a_hash_or_list}>".
 
-Resulting gist is trimmed of extra spaces.
+When constructing the gist, C<{foo}> is replaced by the gist of
+element C<foo>. This element can be a value, a list, a hash, a
+check_list or another node, although using gist of a value is probably
+the more readable.
+
+And C<@{a_hash_of_list}> is replaced by the number of elements of the
+hash or list element.
+
+The resulting gist is trimmed of extra spaces.
 
 =item B<rw_config>
 
