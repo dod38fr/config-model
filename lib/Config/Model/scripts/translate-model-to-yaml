@@ -131,7 +131,7 @@ sub sort_model_data ($config_model, $yp, $k, $model_data, $element_as_hash) {
     if ($k eq 'description' and ref $model_data eq 'ARRAY') {
         return {$model_data->@*};
     }
-    if ($k eq 'level' and ref $model_data eq 'ARRAY') {
+    if (($k eq 'level' or $k eq 'status') and ref $model_data eq 'ARRAY') {
         return $config_model->translate_legacy_reversed_element_properties("unknown", $model_data, $k);
     }
     if ($k =~ /choice|write_as/ and ref $model_data eq 'ARRAY') {
