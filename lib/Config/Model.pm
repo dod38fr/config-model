@@ -525,13 +525,28 @@ sub translate_array_to_hash($self, $elt_info) {
         return $elt_info;
     }
 
+    my $yp = YAML::PP->new(preserve => PRESERVE_ORDER);
+
+    my $new = $yp->preserved_mapping({});
+
+    # we have a list of hash like
+    # [ { name => A, ...},  {name => B },...]
     if (ref ($elt_info->[0]) eq "HASH") {
-        # we have a list of hash like
-        # [ { name => A, ...},  {name => B },...]
-        return { map { delete $_->{name} => $_ ;} $elt_info->@* };
+        foreach my $ref ($elt_info->@*) {
+            my $name = delete $ref->{name};
+            $new->{$name} = $ref ;
+        }
+        return $new;
     }
 
-    return { $elt_info->@* };
+    # [ A => <info>, B => <info> ]
+    my $i = 0;
+    while ($i < $elt_info->@*) {
+        my $name = $elt_info->[$i++];
+        my $ref = $elt_info->[$i++];
+        $new->{$name} = $ref ;
+    }
+    return $new;
 }
 
 sub copy_aliased_element_properties ($self, $model, $raw_model, $config_class_name, $properties) {

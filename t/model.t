@@ -1,5 +1,3 @@
-# -*- cperl -*-
-
 use ExtUtils::testlib;
 use Test::More;
 use Test::Exception;
@@ -11,6 +9,8 @@ use Config::Model::Lister;
 use Config::Model::Tester::Setup qw/init_test/;
 use Data::Dumper;
 use Log::Log4perl qw(:easy :levels);
+use YAML::PP;
+use YAML::PP::Common qw/ :PRESERVE /;
 
 use strict;
 use warnings;
@@ -60,14 +60,24 @@ subtest "translate *alias in plain alias" => sub {
 
 
 subtest "translate array to hash" => sub {
-    my $elements = [foo => {}, bar => {}];
+    my $elements = [foo => {}, bar => {}, baz => {}];
     my $new = $model->translate_array_to_hash($elements);
     my $expect = { $elements->@*};
     eq_or_diff($new, $expect, "from list of key + hashes");
 
-    $elements = [ {name => 'foo' }, {name => 'bar'} ];
+    $elements = [ {name => 'foo' }, {name => 'bar'}, {name => 'baz'} ];
     $new = $model->translate_array_to_hash($elements);
     eq_or_diff($new, $expect, "from list of hashes");
+
+    my $yp = YAML::PP->new( preserve => PRESERVE_ORDER );
+    my $res = $yp->dump_string($new);
+    my $exp = <<EOY;
+---
+foo: {}
+bar: {}
+baz: {}
+EOY
+    eq_or_diff($res, $exp, "hash order via YAML::PP");
 };
 
 
