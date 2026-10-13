@@ -128,8 +128,11 @@ sub sort_model_data ($config_model, $yp, $k, $model_data, $element_as_hash) {
     if ($k eq 'accept' and ref $model_data eq 'ARRAY') {
         return sort_accept_array($config_model, $yp, $k, $model_data, $element_as_hash);
     }
-    if ($k eq 'description' and ref $model_data eq 'ARRAY') {
-        return {$model_data->@*};
+    if (($k eq 'description' or $k eq 'summary') and ref $model_data eq 'ARRAY') {
+        my $new = $config_model->translate_packed_element_into_alias(
+            "unknown", $model_data, $k, 0);
+        my $res = $config_model->translate_array_to_hash($new);
+        return $res;
     }
     if (($k eq 'level' or $k eq 'status') and ref $model_data eq 'ARRAY') {
         return $config_model->translate_legacy_reversed_element_properties("unknown", $model_data, $k);
@@ -171,6 +174,13 @@ sub translate_model ($yp, $config_model, $model_data, $element_as_hash) {
 
     # first deal with perl file and cds_file backend
     $config_model->translate_legacy_backend_info( $config_class_name, $model_data );
+
+    foreach my $prop (qw/description summary/) {
+        my $new = $config_model->translate_packed_element_into_alias(
+            $config_class_name, $model_data->{$prop}, $prop
+        );
+        $model_data->{$prop} = $new if scalar $new->@*;
+    }
 
     return sort_model_data($config_model, $yp, 'class', $model_data, $element_as_hash);
 }
