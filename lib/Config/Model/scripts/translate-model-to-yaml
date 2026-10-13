@@ -72,7 +72,11 @@ sub sort_element_array ($config_model, $yp, $k, $model_data, $element_as_hash) {
         foreach my $info ($model_data->@*) {
             if (ref $info) {
                 $info->{name} = $name if $name;
-                push $new->@*,sort_model_data($config_model, $yp, '', $info, $element_as_hash);
+                push $new->@*, sort_model_data($config_model, $yp, '', $info, $element_as_hash);
+            }
+            elsif ($info =~ s/^\*//) {
+                my $new_info = { name => $name, alias => $info };
+                push $new->@*, sort_model_data($config_model, $yp, '', $new_info, $element_as_hash);
             }
             else {
                 $name = $info;
