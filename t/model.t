@@ -167,22 +167,41 @@ subtest "copy status properties" => sub {
 };
 
 subtest "test simple model (Sarge)" => sub {
-    my $class_name = $model->create_config_class(
-        name       => 'Sarge',
-        #could be obsolete, standard
-        status      => [ D => 'deprecated', [qw/X Y Z/] => 'standard' ],
-        description => [ [qw/X Y Z/] => 'a long description' ],
-        summary     => [ [qw/X Y Z/] => 'a summary' ],
 
-        element => [
-            D => {
-                type       => 'leaf',
-                class      => 'Config::Model::Value',
-                value_type => 'enum',
-                choice     => [qw/Av Bv Cv/]
-            },
-            qw/X *D Y *D Z *D/
-        ],
+    my $class_name = $model->create_config_class_from_yaml(<<EOY
+name: Sarge
+element:
+- name: D
+  type: leaf
+  value_type: enum
+  choice: [Av, Bv, Cv]
+  class: Config::Model::Value
+- name: X
+  alias: D
+- name: Y
+  alias: D
+- name: Z
+  alias: D
+description:
+  X: a long description
+  Y:
+    alias: X
+  Z:
+    alias: X
+status:
+  standard:
+  - X
+  - Y
+  - Z
+  deprecated:
+  - D
+summary:
+  X: a summary
+  Y:
+    alias: X
+  Z:
+    alias: X
+EOY
     );
 
     is( $class_name, 'Sarge', "check $class_name class name" );
@@ -247,24 +266,25 @@ subtest "check bad model" => sub {
 };
 
 subtest "model that use another model" => sub {
-    my $class_name = $model->create_config_class(
-        name       => "Master",
-        level               => [ qw/captain/ => 'important' ],
-        element             => [
-            captain => {
-                type              => 'node',
-                config_class_name => 'Captain',
-            },
-            [qw/array_args hash_args/] => {
-                type              => 'node',
-                config_class_name => 'Captain',
-            },
-        ],
-        class_description => "Master description",
-        description       => [
-            captain    => "officer",
-            array_args => 'not officer'
-        ]
+    my $class_name = $model->create_config_class_from_yaml(<<EOY
+name: Master
+element:
+- name: captain
+  type: node
+  config_class_name: Captain
+- name: array_args
+  type: node
+  config_class_name: Captain
+- name: hash_args
+  alias: array_args
+class_description: Master description
+description:
+  captain: officer
+  array_args: not officer
+level:
+  important:
+  - captain
+EOY
     );
 
     ok( 1, "Model created" );

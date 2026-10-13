@@ -338,6 +338,12 @@ my @legal_params_to_move = (
 
 my @other_legal_params = qw/author element status description summary level accept warp/;
 
+sub create_config_class_from_yaml ($self, $yaml_model) {
+    my $yp = YAML::PP->new();
+    my $model = $yp->load_string($yaml_model);
+    return $self->create_config_class($model->%*);
+}
+
 # keep as external API. All internal call go through _store_model
 #  See comments around raw_models attribute for explanations
 sub create_config_class ($self, %raw_model) {
@@ -2898,6 +2904,10 @@ can also be declared within the element declaration:
    ]
   ) ;
 
+=head2 create_config_class_from_yaml
+
+Like L</create_config_class> but accepts a YAML string instead of a
+Perl data structure.
 
 =head1 Load predeclared model
 
