@@ -43,11 +43,11 @@ my $logger = get_logger("Model") ;
 # cme function
 my $model_storage;
 
-enum LegacyTreament => qw/die warn ignore/;
+enum LegacyTreatment => qw/die warn note ignore /;
 
 has skip_include => ( isa => 'Bool',           is => 'ro', default => 0 );
 has model_dir    => ( isa => 'Str',            is => 'ro', default => 'Config/Model/models' );
-has legacy       => ( isa => 'LegacyTreament', is => 'ro', default => 'warn' );
+has legacy       => ( isa => 'LegacyTreatment', is => 'rw', default => 'warn' );
 has instances => (
     isa => 'HashRef[Config::Model::Instance]',
     is => 'ro',
@@ -2462,6 +2462,14 @@ less traces.
 
 This parameter is used to override the log level specified in log
 configuration file.
+
+=item legacy
+
+Specify the action to take on depracated model constructs. Either
+C<die>, C<warn> (default), C<note> or C<ignore>.
+
+Except for C<die>, depreccation messages are sent through
+C<Log::Log4perl> using C<Model::Legacy> log class.
 
 =back
 
