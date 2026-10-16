@@ -35,6 +35,7 @@ use YAML::PP::Common qw/YAML_LITERAL_SCALAR_STYLE
 use Path::Tiny;
 use Config::Model;
 use Getopt::Long;
+use Text::Autoformat qw/autoformat break_wrap/;
 
 # list keys that should be listed first on YAML hash.
 my @main_keys = qw/name include include_after pattern element
@@ -118,6 +119,18 @@ sub sort_accept_array ($config_model, $yp, $k, $model_data, $element_as_hash) {
     return \@new_accept;
 }
 
+sub wrap_long_values ($yp, $input) {
+    # don't create a new hash as $input is a tied YAML::PP hash
+    foreach my $desc_key (keys $input->%*) {
+        my $v = $input->{$desc_key};
+        if ($v and length($desc_key) + length($v) > 78) {
+            my $new_v = autoformat($v, {all => 1, break => break_wrap()});
+            $input->{$desc_key} = $yp->preserved_scalar($new_v, style => YAML_LITERAL_SCALAR_STYLE);
+        }
+    }
+    return $input;
+}
+
 sub sort_model_data ($config_model, $yp, $k, $model_data, $element_as_hash) {
     if ($k eq 'element' and ref $model_data eq 'ARRAY') {
         return sort_element_array($config_model, $yp, $k, $model_data, $element_as_hash);
@@ -128,7 +141,13 @@ sub sort_model_data ($config_model, $yp, $k, $model_data, $element_as_hash) {
     if ($k eq 'accept' and ref $model_data eq 'ARRAY') {
         return sort_accept_array($config_model, $yp, $k, $model_data, $element_as_hash);
     }
-    if (($k eq 'description' or $k eq 'summary') and ref $model_data eq 'ARRAY') {
+    if (($k eq 'description') and ref $model_data eq 'ARRAY') {
+        my $new = $config_model->translate_packed_element_into_alias(
+            "unknown", $model_data, $k, 0);
+        my $res = $config_model->translate_array_to_hash($new);
+        return wrap_long_values($yp, $res);
+    }
+    if (($k eq 'summary') and ref $model_data eq 'ARRAY') {
         my $new = $config_model->translate_packed_element_into_alias(
             "unknown", $model_data, $k, 0);
         my $res = $config_model->translate_array_to_hash($new);
