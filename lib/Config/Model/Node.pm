@@ -1021,6 +1021,12 @@ sub dump_as_yaml ($self, %args) {
     return $dumper->dump_as_yaml( node => $self, %args );
 }
 
+sub dump_as_yaml_pp ($self, %args) {
+    $self->init();
+    my $dumper = Config::Model::DumpAsYaml->new;
+    return $dumper->dump_as_yaml_pp( node => $self, %args );
+}
+
 sub migrate ($self, @args) {
     $self->init();
     Config::Model::Dumper->new->dump_tree( node => $self, mode => 'full', @args );
