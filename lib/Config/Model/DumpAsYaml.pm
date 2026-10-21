@@ -30,10 +30,7 @@ sub to_boolean ($v) {
     return $v =~ /^[01]$/ ? boolean($v) : $v ;
 }
 
-sub dump_as_yaml {
-    my $self = shift;
-
-    my %args      = @_;
+sub dump_as_yaml_pp ($self, %args) {
     my $dump_node = delete $args{node}
         || croak "dump_as_yaml: missing 'node' parameter";
     my $mode = delete $args{mode} // '';
@@ -174,6 +171,15 @@ sub dump_as_yaml {
         croak "dump_as_yaml: unexpected type: $obj_type";
     }
 
+    return $result;
+}
+
+sub dump_as_yaml($self, %args) {
+    my $yp = YAML::PP->new(
+        preserve => PRESERVE_ORDER | PRESERVE_SCALAR_STYLE,
+        boolean => 'boolean',
+    );
+    my $result = $self->dump_as_yaml_pp(%args);
     return $yp->dump_string($result);
 }
 
@@ -275,6 +281,12 @@ fetch default, custom, etc values. See L<Config::Model::Value/fetch> for
 details on C<mode>.
 
 =back
+
+=head2 dump_as_yaml_pp
+
+Returns a Perl data structure where hash ref and scalar are tied to
+L<YAML::PP> object with preserve attributes. Takes the same parameters
+as L</"dump_as_yaml">.
 
 =head1 Methods
 
