@@ -68,18 +68,15 @@ sub create_default_callbacks ($self) {
         $self->{$item} = sub { };
     }
 
-    my $node_content_cb = sub {
-        my ( $scanner, $data_r, $node, @elements ) = @_;
+    my $node_content_cb = sub ($scanner, $data_r, $node, @elements) {
         foreach my $item (@elements) { $scanner->scan_element( $data_r, $node, $item ) };
     };
 
-    my $node_element_cb = sub {
-        my ( $scanner, $data_r, $node, $element_name, $key, $next_node ) = @_;
+    my $node_element_cb = sub ($scanner, $data_r, $node, $element_name, $key, $next_node) {
         $scanner->scan_node( $data_r, $next_node );
     };
 
-    my $hash_element_cb = sub {
-        my ( $scanner, $data_r, $node, $element_name, @keys ) = @_;
+    my $hash_element_cb = sub ($scanner, $data_r, $node, $element_name, @keys) {
         foreach my $item (@keys) {
             $scanner->scan_hash( $data_r, $node, $element_name, $item );
         }
@@ -100,15 +97,13 @@ sub create_default_callbacks ($self) {
     return;
 }
 
-sub scan_node {
-    my ( $self, $data_r, $node ) = @_;
-
+sub scan_node ($self, $data_r, $node) {
     Config::Model::Exception::Internal->throw( error => "'$node' is not a Config::Model object" )
         unless blessed($node)
         and $node->isa("Config::Model::AnyThing");
 
     # skip exploration of warped out node
-    if ( $node->isa('Config::Model::WarpedNode') ) {
+    if ($node->isa('Config::Model::WarpedNode') ) {
         $node = $node->get_actual_node;
         return unless defined $node;
     }
@@ -130,9 +125,7 @@ sub scan_node {
     return;
 }
 
-sub scan_element {
-    my ( $self, $data_r, $node, $element_name ) = @_;
-
+sub scan_element ($self, $data_r, $node, $element_name) {
     my $element_type = $node->element_type($element_name);
 
     my $autov = $self->{auto_vivify};
@@ -184,9 +177,7 @@ sub scan_element {
     return;
 }
 
-sub scan_hash {
-    my ( $self, $data_r, $node, $element_name, $key ) = @_;
-
+sub scan_hash ($self, $data_r, $node, $element_name, $key) {
     assert_like( $node->element_type($element_name), qr/(hash|list)/ );
 
     my $item = $node->fetch_element( name => $element_name, check => $self->{check} );
@@ -214,9 +205,7 @@ sub scan_list {
     goto &scan_hash;
 }
 
-sub get_keys {
-    my ( $self, $node, $element_name ) = @_;
-
+sub get_keys ($self, $node, $element_name) {
     my $element_type = $node->element_type($element_name);
     my $item = $node->fetch_element( name => $element_name, check => $self->{check} );
 
