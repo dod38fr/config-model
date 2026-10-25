@@ -1187,9 +1187,9 @@ L<move_down|Config::Model::HashId/"move_down ( key )">.
 Specify the policy regarding duplicated values stored in the list or as
 hash values (valid only when cargo type is C<leaf>). The policy can be
 C<allow> (default), C<suppress>, C<warn> (which offers the possibility
-to apply a fix), C<forbid>. Note that duplicates I<check cannot be
-performed when the duplicated value is stored>: this happens outside of
-this object. Duplicates can be check only after when the value is read.
+to apply a fix), C<forbid>. Note that duplicate I<check cannot be
+performed when the duplicated value is stored>: the check happens outside of
+this object. Duplicated values can be checked only when the values are read.
 
 =item write_empty_value
 
