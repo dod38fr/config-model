@@ -47,6 +47,10 @@ sub new ($type, %args) {
             unless defined $self->{$param};
     }
 
+    # setup ordered hash fallbacks
+    $self->{ordered_hash_element_cb} = delete $args{ordered_hash_element_cb} // $self->{hash_element_cb};
+    $self->{ordered_hash_element_hook} = delete $args{ordered_hash_element_hook} // $self->{hash_element_hook};
+
     # this parameter is optional and does not need a fallback
     $self->{node_dispatch_cb} = delete $args{node_dispatch_cb} || {};
 
@@ -131,10 +135,13 @@ sub scan_element ($self, $data_r, $node, $element_name) {
     my $autov = $self->{auto_vivify};
 
     if ( $element_type eq 'hash' ) {
+        my $ordered = $node->fetch_element($element_name)->ordered();
+        my $hook = $ordered ? 'ordered_hash_element_hook' : 'hash_element_hook';
+        my $cb = $ordered ? 'ordered_hash_element_cb' : 'hash_element_cb';
         my @keys = $self->get_keys( $node, $element_name );
 
-        $self->{hash_element_hook}->( $self, $data_r, $node, $element_name, @keys );
-        $self->{hash_element_cb}->( $self, $data_r, $node, $element_name, @keys );
+        $self->{$hook}->( $self, $data_r, $node, $element_name, @keys );
+        $self->{$cb}->( $self, $data_r, $node, $element_name, @keys );
     }
     elsif ( $element_type eq 'list' ) {
         my @keys = $self->get_keys( $node, $element_name );
@@ -355,11 +362,13 @@ C<node_content_hook>
 
 All these call-backs are called on the elements of a node:
 C<list_element_cb>, C<check_list_element_cb>, C<hash_element_cb>,
+C<ordered_hash_element_cb> (available since v2.169),
 C<node_element_cb>, C<node_content_cb>.
 
 =item element hooks:
 
-C<list_element_hook>, C<hash_element_hook>.
+C<list_element_hook>, C<hash_element_hook>,
+C<ordered_hash_element_hook> (available since v2.169).
 
 =back
 
@@ -476,8 +485,8 @@ C<index> is always undef as a check_list cannot be contained in a hash or list (
 
 =head2 Hash element callback
 
-C<hash_element_cb>: Like C<list_element_cb>, but called on a
-hash element.
+C<hash_element_cb> and C<ordered_hash_element_cb>: Like
+C<list_element_cb>, but called on a hash element.
 
  ($scanner, $data_ref,$node,$element_name,@keys)
 
@@ -496,10 +505,21 @@ Example:
      }
   }
 
+C<ordered_hash_element_cb> is available since v2.169.
+
+To ensure backward compatibility, C<hash_element_cb> is used on
+ordered hash when C<ordered_hash_element_cb> is not specified.
+
 =head2 Hash element hook
 
-C<hash_element_hook>: Works like the hash element callback. Except that the calls to
-C<scan_hash> are not required. This is done once the hook returns.
+C<hash_element_hook> and C<ordered_hash_element_hook>: Work like the
+hash element callback, except that the calls to C<scan_hash> are not
+required. The call to C<scan_hash> is done once the hook returns.
+
+C<ordered_hash_element_hook> is available since v2.169.
+
+To ensure backward compatibility, C<hash_element_hook> is used on
+ordered hash when C<ordered_hash_element_hook> is not specified.
 
 =head2 Node content callback
 
@@ -533,7 +553,7 @@ C<scan_element> are not required. This is done once the hook returns.
 
 C<node_dispatch_cb>: Any callback specified in the hash is called for
 each instance of the specified configuration class.
-(this may include the  root node).
+(this may include the root node).
 
 For instance, if you have:
 
