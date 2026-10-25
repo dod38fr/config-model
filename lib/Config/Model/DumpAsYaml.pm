@@ -42,8 +42,7 @@ sub dump_as_yaml_pp ($self, %args) {
 
     my $fetch_mode = $mode // 'custom';
 
-    my $std_cb = sub {
-        my ( $scanner, $data_r, $obj, $element, $index, $value_obj ) = @_;
+    my $std_cb = sub  ($scanner, $data_r, $obj, $element, $index, $value_obj) {
         my $v = $value_obj->fetch(mode => $fetch_mode);
         my $vt = $value_obj->value_type;
 
@@ -66,17 +65,14 @@ sub dump_as_yaml_pp ($self, %args) {
         }
     };
 
-    my $check_list_element_cb = sub {
-        my ( $scanner, $data_r, $node, $element_name, @check_items ) = @_;
+    my $check_list_element_cb = sub ($scanner, $data_r, $node, $element_name, @check_items) {
         my $a_ref = $node->fetch_element($element_name)->get_checked_list;
 
         # don't store empty checklist
         $$data_r = $a_ref if @$a_ref;
     };
 
-    my $hash_element_cb = sub {
-        my ( $scanner, $data_ref, $node, $element_name, @keys ) = @_;
-
+    my $hash_element_cb = sub  ($scanner, $data_ref, $node, $element_name, @keys) {
         my $force_write = $node->fetch_element($element_name)->write_empty_value;
 
         # resume exploration but pass a ref on $data_ref hash element
@@ -101,9 +97,7 @@ sub dump_as_yaml_pp ($self, %args) {
         }
     };
 
-    my $list_element_cb = sub {
-        my ( $scanner, $data_ref, $node, $element_name, @idx ) = @_;
-
+    my $list_element_cb = sub  ($scanner, $data_ref, $node, $element_name, @idx) {
         # resume exploration but pass a ref on $data_ref hash element
         # instead of data_ref
         my @a;
@@ -126,8 +120,7 @@ sub dump_as_yaml_pp ($self, %args) {
         $$data_ref = $h if scalar $h->%*;
     };
 
-    my $node_element_cb = sub {
-        my ( $scanner, $data_ref, $node, $element_name, $key, $next ) = @_;
+    my $node_element_cb = sub  ($scanner, $data_ref, $node, $element_name, $key, $next) {
 
         $scanner->scan_node( $data_ref, $next );
     };
