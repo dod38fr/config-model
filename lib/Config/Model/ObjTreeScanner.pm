@@ -73,26 +73,28 @@ sub create_default_callbacks ($self) {
         foreach my $item (@elements) { $scanner->scan_element( $data_r, $node, $item ) };
     };
 
-        my $node_element_cb = sub {
-            my ( $scanner, $data_r, $node, $element_name, $key, $next_node ) = @_;
-            $scanner->scan_node( $data_r, $next_node );
-        };
+    my $node_element_cb = sub {
+        my ( $scanner, $data_r, $node, $element_name, $key, $next_node ) = @_;
+        $scanner->scan_node( $data_r, $next_node );
+    };
 
-        my $hash_element_cb = sub {
-            my ( $scanner, $data_r, $node, $element_name, @keys ) = @_;
-            foreach my $item (@keys) { $scanner->scan_hash( $data_r, $node, $element_name, $item ) };
-        };
+    my $hash_element_cb = sub {
+        my ( $scanner, $data_r, $node, $element_name, @keys ) = @_;
+        foreach my $item (@keys) {
+            $scanner->scan_hash( $data_r, $node, $element_name, $item );
+        }
+    };
 
-        $self->{list_element_cb} = $hash_element_cb;
-        $self->{hash_element_cb} = $hash_element_cb;
-        $self->{node_element_cb} = $node_element_cb;
-        $self->{node_content_cb} = $node_content_cb;
-        $self->{up_cb}           = sub { };            # do nothing
+    $self->{list_element_cb} = $hash_element_cb;
+    $self->{hash_element_cb} = $hash_element_cb;
+    $self->{node_element_cb} = $node_element_cb;
+    $self->{node_content_cb} = $node_content_cb;
+    $self->{up_cb}           = sub { }; # do nothing
 
     my $l = $self->{string_value_cb} ||= $self->{leaf_cb};
 
-        foreach my $cb (@value_cb, "check_list_element_cb") {
-            $self->{$cb} ||= $l;
+    foreach my $cb (@value_cb, "check_list_element_cb") {
+        $self->{$cb} ||= $l;
     }
 
     return;
@@ -100,9 +102,6 @@ sub create_default_callbacks ($self) {
 
 sub scan_node {
     my ( $self, $data_r, $node ) = @_;
-
-    #print "scan_node ",$node->name,"\n";
-    # get all elements according to catalog
 
     Config::Model::Exception::Internal->throw( error => "'$node' is not a Config::Model object" )
         unless blessed($node)
@@ -138,44 +137,30 @@ sub scan_element {
 
     my $autov = $self->{auto_vivify};
 
-    #print "scan_element $element_name ";
     if ( $element_type eq 'hash' ) {
-
-        #print "type hash\n";
         my @keys = $self->get_keys( $node, $element_name );
 
-        # if hash element grab keys and perform callback
         $self->{hash_element_hook}->( $self, $data_r, $node, $element_name, @keys );
         $self->{hash_element_cb}->( $self, $data_r, $node, $element_name, @keys );
     }
     elsif ( $element_type eq 'list' ) {
-
-        #print "type list\n";
         my @keys = $self->get_keys( $node, $element_name );
         $self->{list_element_hook}->( $self, $data_r, $node, $element_name, @keys );
         $self->{list_element_cb}->( $self, $data_r, $node, $element_name, @keys );
     }
     elsif ( $element_type eq 'check_list' ) {
-
-        #print "type list\n";
         my $cl_elt = $node->fetch_element( name => $element_name, check => $self->{check} );
         $self->{check_list_element_cb}->( $self, $data_r, $node, $element_name, undef, $cl_elt );
     }
     elsif ( $element_type eq 'node' ) {
-
-        #print "type object\n";
-        # avoid auto-vivification
         my $next_obj =
             ( $autov or $node->is_element_defined($element_name) )
             ? $node->fetch_element( name => $element_name, check => $self->{check} )
             : undef;
 
-        # if obj element, cb
         $self->{node_element_cb}->( $self, $data_r, $node, $element_name, undef, $next_obj );
     }
     elsif ( $element_type eq 'warped_node' ) {
-
-        #print "type warped\n";
         my $next_obj =
             ( $autov or $node->is_element_defined($element_name) )
             ? $node->fetch_element( name => $element_name, check => $self->{check} )
@@ -184,13 +169,14 @@ sub scan_element {
     }
     elsif ( $element_type eq 'leaf' ) {
         my $next_obj = $node->fetch_element( name => $element_name, check => $self->{check} );
-        my $type = $next_obj->value_type;
-        return unless $type;
-        my $cb_name = $type . '_value_cb';
-        my $cb      = $self->{$cb_name};
-        croak "scan_element: No call_back specified for '$cb_name'"
-            unless defined $cb;
-        $cb->( $self, $data_r, $node, $element_name, undef, $next_obj );
+
+        if (my $type = $next_obj->value_type) {
+            my $cb_name = $type . '_value_cb';
+            my $cb      = $self->{$cb_name};
+            croak "scan_element: No call_back specified for '$cb_name'"
+                unless defined $cb;
+            $cb->( $self, $data_r, $node, $element_name, undef, $next_obj );
+        }
     }
     else {
         croak "Unexpected element_type: $element_type";
@@ -203,15 +189,12 @@ sub scan_hash {
 
     assert_like( $node->element_type($element_name), qr/(hash|list)/ );
 
-    #print "scan_hash ",$node->name," element $element_name key $key ";
     my $item = $node->fetch_element( name => $element_name, check => $self->{check} );
 
     my $cargo_type = $item->cargo_type($element_name);
     my $next_obj = $item->fetch_with_id( index => $key, check => $self->{check} );
 
     if ( $cargo_type =~ /node$/ ) {
-
-        #print "type object or warped\n";
         $self->{node_element_cb}->( $self, $data_r, $node, $element_name, $key, $next_obj );
     }
     elsif ( $cargo_type eq 'leaf' ) {
