@@ -34,6 +34,8 @@ sub dump_as_yaml_pp ($self, %args) {
     my $dump_node = delete $args{node}
         || croak "dump_as_yaml: missing 'node' parameter";
     my $mode = delete $args{mode} // '';
+    my $ordered_hash_as_list_of_hashes = delete $args{ordered_hash_as_list_of_hashes} // 0;
+    my $ordered_hash_key_name = delete $args{ordered_hash_key_name} // 'name';
 
     my $yp = YAML::PP->new(
         preserve => PRESERVE_ORDER | PRESERVE_SCALAR_STYLE,
@@ -72,7 +74,44 @@ sub dump_as_yaml_pp ($self, %args) {
         $$data_r = $a_ref if @$a_ref;
     };
 
-    my $hash_element_cb = sub  ($scanner, $data_ref, $node, $element_name, @keys) {
+    # ordered hash is written as list of { $key => $name, value =>
+    # $value} for leaf cargo type, or a list of { $key => $name, %v }
+    # for node cargo type.
+    my $ordered_list_of_hash_element_cb = sub ($scanner, $data_ref, $node, $element_name, @keys) {
+        my $force_write = $node->fetch_element($element_name)->write_empty_value;
+        my $elt_type = $node->fetch_element($element_name)->get_cargo_type;
+
+        # resume exploration but pass a ref on $data_ref hash element
+        # instead of data_ref
+        my @res;
+        foreach my $k (@keys) {
+            my $v;
+            $scanner->scan_hash( \$v, $node, $element_name, $k );
+
+            # don't create the key if $v is undef
+            if (defined $v or $force_write) {
+                # preserve order inside the ref, mostly useful for tests
+                my $ref = $yp->preserved_mapping({});
+                $ref->{$ordered_hash_key_name} = $k;
+                if ($elt_type =~ /node/) {
+                    # merge $v hash into $ref
+                    while (my ($subk, $subv) = each $v->%*) {
+                        $ref->{$subk} = $subv;
+                    }
+                }
+                else {
+                    $ref->{value} = $v;
+                }
+                push @res, $ref;
+            }
+        } ;
+
+        if (@res) {
+            $data_ref->$* = \@res;
+        }
+    };
+
+    my $yamp_pp_hash_element_cb = sub ($scanner, $data_ref, $node, $element_name, @keys) {
         my $force_write = $node->fetch_element($element_name)->write_empty_value;
 
         # resume exploration but pass a ref on $data_ref hash element
@@ -95,6 +134,28 @@ sub dump_as_yaml_pp ($self, %args) {
             $$data_ref = $yp->preserved_mapping({});
             $data_ref->$*->%* = @res;
         }
+    };
+
+    my $ordered_hash_element_cb = $ordered_hash_as_list_of_hashes ?
+        $ordered_list_of_hash_element_cb : $yamp_pp_hash_element_cb;
+
+    my $hash_element_cb = sub ($scanner, $data_ref, $node, $element_name, @keys) {
+        my $force_write = $node->fetch_element($element_name)->write_empty_value;
+
+        # resume exploration but pass a ref on $data_ref hash element
+        # instead of data_ref
+        my $h = $yp->preserved_mapping({});
+        foreach my $k (@keys) {
+            my $v;
+            $scanner->scan_hash(\$v, $node, $element_name, $k);
+
+            # don't create the key if $v is undef
+            if (defined $v or $force_write) {
+                $h->{$k} = $v;
+            }
+        } ;
+
+        $data_ref->$* = $h if keys $h->%*;
     };
 
     my $list_element_cb = sub  ($scanner, $data_ref, $node, $element_name, @idx) {
@@ -131,6 +192,7 @@ sub dump_as_yaml_pp ($self, %args) {
         list_element_cb       => $list_element_cb,
         check_list_element_cb => $check_list_element_cb,
         hash_element_cb       => $hash_element_cb,
+        ordered_hash_element_cb => $ordered_hash_element_cb,
         leaf_cb               => $std_cb,
         node_element_cb       => $node_element_cb,
         node_content_cb       => $node_content_cb,
@@ -246,6 +308,79 @@ Note that undefined values are skipped for list element. I.e. if a
 list element contains C<('a',undef,'b')>, the YAML list then contains
 C<'a','b'>.
 
+=head1 Dumping ordered hash
+
+Dumping an ordered hash in YAML is a bit of a mess. YAML standard
+does not guarantee to preserve hash key order. So some tricks must be
+used to dump an ordered hash in YAML.
+
+First, the "preserve" feature of L<YAML::PP> can be used, so the key
+are written in YAML in the order stored in the ordered hash. This
+requires to use also L<YAML::PP> to read the YAML file to preserve the
+hash order. But this may not be portable.
+
+Another trick is to convert the ordered hash in a list of hash when
+C<ordered_hash_as_list_of_hashes> parameter is true. For instance, the
+ordered hash
+
+ { foo => v1, bar => v2 }
+
+can be converted in:
+
+ ---
+ - name: foo  # hash key
+   value: v1  # hash value
+ - name: bar
+   value: v2
+
+Another issue, arises for ordered hash of node. Lets start from this
+example written with a L<Config::Model::Loader> string:
+
+ ordered_hash_of_node:z aa2=foo_x -
+ ordered_hash_of_node:y aa2=foo_y ab2=bar_y -
+
+A YAML dump with the same technique as above would yield:
+
+  ordered_hash_of_node:
+  - name: z       # hash key
+    value:        # another hash to contain the node attribute values
+      aa2: foo_x
+  - name: y
+    value:
+      aa2: foo_y
+      ab2: bar_y
+
+which may be confusing due to additional hash level.
+
+So the YAML dump is done merging the content of the node in the first
+hash level:
+
+  ordered_hash_of_node:
+  - name: z      # hash key
+    aa2: foo_x   # node attribute
+  - name: y      # hash key
+    aa2: foo_y   # node attribute
+    ab2: bar_y   # another node attribute
+
+The parameter C<ordered_hash_key_name> parameter can be used to
+avoid a collision between a node attribute and the hash key.
+
+For instance, calling
+
+  $node->dump_as_yaml(
+     ordered_hash_as_list_of_hashes => 1,
+     ordered_hash_key_name => "my_unique_key"
+  );
+
+would yield:
+
+  ordered_hash_of_node:
+  - my_unique_key: z
+    aa2: foo_x
+  - my_unique_key: y
+    aa2: foo_y
+    ab2: bar_y
+
 =head1 CONSTRUCTOR
 
 =head2 new
@@ -272,6 +407,28 @@ Reference to a L<Config::Model::Node> object. Mandatory
 Specify how to dump the configuration tree content, i.e. whether to
 fetch default, custom, etc values. See L<Config::Model::Value/fetch> for
 details on C<mode>.
+
+=item ordered_hash_as_list_of_hashes
+
+Boolean. Dump ordered hash as list of hashes. See L</Dumping ordered
+hash> for details. Default is C<false>
+
+=item ordered_hash_key_name
+
+Key name to use when inserting original hash key in dumped hash
+value. Default in C<name>.
+
+For instance, if the original hash contains:
+
+ { foo => v1, bar => v2 }
+
+The original hash is dumped in this list of hashes:
+
+ ---
+ - name: foo  # hash key
+   value: v1  # hash value
+ - name: bar
+   value: v2
 
 =back
 

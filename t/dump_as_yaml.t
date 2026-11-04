@@ -29,6 +29,117 @@ ok( $inst, "created dummy instance" );
 my $root = $inst->config_root;
 ok( $root, "Config root created" );
 
+subtest "dump ordered_hash of value" => sub {
+    {
+        my $step = '
+ordered_hash:z=1
+ordered_hash:y=2
+ordered_hash:x=3
+';
+
+        $step =~ s/\n/ /g;
+
+        ok( $root->load( step => $step ), "set up ordered_hash data" );
+    }
+
+    {
+        my $yaml_str = $root->dump_as_yaml(mode => 'custom');
+
+        my $expect = <<EOL;
+---
+ordered_hash:
+  z: '1'
+  y: '2'
+  x: '3'
+EOL
+
+        note("plain yaml dump:\n$yaml_str") if $trace;
+        eq_or_diff( $yaml_str, $expect, "check plain yaml dump" );
+    }
+
+    {
+        my $yaml_str = $root->dump_as_yaml(
+            mode => 'custom',
+            ordered_hash_as_list_of_hashes => 1,
+        );
+
+        my $expect = <<EOL;
+---
+ordered_hash:
+- name: z
+  value: '1'
+- name: y
+  value: '2'
+- name: x
+  value: '3'
+EOL
+
+        note("list_of_hash yaml dump:\n$yaml_str") if $trace;
+        eq_or_diff( $yaml_str, $expect, "check list_of_hash yaml dump indexed by name" );
+    }
+
+    {
+        my $yaml_str = $root->dump_as_yaml(
+            mode => 'custom',
+            ordered_hash_as_list_of_hashes => 1,
+            ordered_hash_key_name => "key"
+        );
+
+        my $expect = <<EOL;
+---
+ordered_hash:
+- key: z
+  value: '1'
+- key: y
+  value: '2'
+- key: x
+  value: '3'
+EOL
+
+        note("yaml dump:\n$yaml_str") if $trace;
+        eq_or_diff( $yaml_str, $expect, "check list_of_hash yaml dump indexed by key" );
+    }
+    $root->load("ordered_hash:.clear");
+};
+
+
+subtest "dump ordered_hash_of_node" => sub {
+    {
+        my $step = '
+ordered_hash_of_node:z aa2=foo_x -
+ordered_hash_of_node:y aa2=foo_y ab2=bar_y -
+';
+
+        $step =~ s/\n/ /g;
+
+        ok( $root->load( step => $step ), "set up ordered_hash_of_node data in tree" );
+    }
+
+
+    {
+        my $yaml_str = $root->dump_as_yaml(
+            mode => 'custom',
+            ordered_hash_as_list_of_hashes => 1,
+            ordered_hash_key_name => "key"
+        );
+
+        my $expect = <<EOL;
+---
+ordered_hash_of_node:
+- key: z
+  aa2: foo_x
+- key: y
+  aa2: foo_y
+  ab2: bar_y
+EOL
+
+        note("yaml dump:\n$yaml_str") if $trace;
+        eq_or_diff( $yaml_str, $expect, "check list_of_hash dump of ordered hash of node" );
+    }
+
+    $root->load("ordered_hash_of_node:.clear");
+};
+
 subtest "add fixture" => sub {
     my $step = '
 std_id:ab X=Bv -
