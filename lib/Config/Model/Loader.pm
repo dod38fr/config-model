@@ -444,6 +444,16 @@ sub _load_check_list {
         return 'ok';
     }
 
+    if ( defined $action and $action eq '~' ) {
+        $logger->debug("_load_check_list: clear list");
+
+        $self->_log_cmd($cmd, 'clearing %name.');
+        # valid for check_list or list
+        $element->clear();
+        $self->_load_note( $element, $note, $inst, $cmdref, $cmd );
+        return 'ok';
+    }
+
     if ( defined $subaction and $subaction eq '=' ) {
         $logger->debug("_load_check_list: set whole list");
 
