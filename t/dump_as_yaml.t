@@ -55,6 +55,21 @@ EOL
     }
 };
 
+subtest "dump check list" => sub {
+    {
+        ok( $root->load(step => 'alpha_check_list=A,B,C,D'), "set up check list data");
+        my $yaml_str = $root->dump_as_yaml(mode => 'custom');
+        my $expect = <<EOL;
+---
+alpha_check_list: [A, B, C, D]
+EOL
+
+        note("plain yaml dump:\n$yaml_str") if $trace;
+        eq_or_diff( $yaml_str, $expect, "check short list yaml dump" );
+        $root->load('alpha_check_list~');
+    }
+};
+
 subtest "dump ordered_hash of value" => sub {
     {
         my $step = '
@@ -224,8 +239,7 @@ warp:
 another_string: |-
   toto
   tata
-my_check_list:
-- toto
+my_check_list: [toto]
 my_reference: titi
 EOL
 

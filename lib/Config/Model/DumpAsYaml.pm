@@ -72,7 +72,9 @@ sub dump_as_yaml_pp ($self, %args) {
         my $a_ref = $node->fetch_element($element_name)->get_checked_list;
 
         # don't store empty checklist
-        $$data_r = $a_ref if @$a_ref;
+        if (@$a_ref) {
+            $$data_r = $yp->preserved_sequence($a_ref, style => YAML_FLOW_SEQUENCE_STYLE );
+        }
     };
 
     # ordered hash is written as list of { $key => $name, value =>
