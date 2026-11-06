@@ -29,6 +29,32 @@ ok( $inst, "created dummy instance" );
 my $root = $inst->config_root;
 ok( $root, "Config root created" );
 
+subtest "dump list" => sub {
+    {
+        ok( $root->load(step => 'lista:=a,b,c,d'), "set up short list data");
+        my $yaml_str = $root->dump_as_yaml(mode => 'custom');
+        my $expect = <<EOL;
+---
+lista: [a, b, c, d]
+EOL
+
+        note("plain yaml dump:\n$yaml_str") if $trace;
+        eq_or_diff( $yaml_str, $expect, "check short list yaml dump" );
+        $root->load('lista:.clear');
+    }
+    {
+        my @expect = map {"a very long sentence about '$_'"; } qw/foo bar baz joe/;
+        $root->fetch_element('lista')->store_set(@expect);
+
+        my $yaml_str = $root->dump_as_yaml(mode => 'custom');
+        my $expect = "---\nlista:\n- ". join("\n- ", @expect)."\n";
+
+        note("plain yaml dump:\n$yaml_str") if $trace;
+        eq_or_diff( $yaml_str, $expect, "check long list yaml dump" );
+        $root->load('lista:.clear');
+    }
+};
+
 subtest "dump ordered_hash of value" => sub {
     {
         my $step = '
@@ -178,13 +204,8 @@ std_id:
     X: Bv
   bc:
     X: Av
-lista:
-- a
-- b
-- c
-- d
-listb:
-- bb
+lista: [a, b, c, d]
+listb: [bb]
 hash_a:
   titi: titi_value
   toto: toto_value
@@ -195,9 +216,7 @@ ordered_hash:
 olist:
 - X: Av
 - X: Bv
-bool_list:
-- false
-- true
+bool_list: [false, true]
 tree_macro: mXY
 warp:
   warp2:

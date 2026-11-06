@@ -6,6 +6,7 @@ use warnings;
 use boolean;
 use v5.20;
 
+use List::Util qw/max/;
 use YAML::PP 0.024;
 use YAML::PP::Common qw/YAML_LITERAL_SCALAR_STYLE
                         YAML_FLOW_MAPPING_STYLE
@@ -38,7 +39,7 @@ sub dump_as_yaml_pp ($self, %args) {
     my $ordered_hash_key_name = delete $args{ordered_hash_key_name} // 'name';
 
     my $yp = YAML::PP->new(
-        preserve => PRESERVE_ORDER | PRESERVE_SCALAR_STYLE,
+        preserve => PRESERVE_ORDER | PRESERVE_SCALAR_STYLE | PRESERVE_FLOW_STYLE,
         boolean => 'boolean',
     );
 
@@ -167,7 +168,24 @@ sub dump_as_yaml_pp ($self, %args) {
             $scanner->scan_hash( \$v, $node, $element_name, $i );
             push @a, $v if defined $v;
         }
-        $$data_ref = \@a if scalar @a;
+
+        return unless scalar @a;
+
+        my $elt_type = $node->fetch_element($element_name)->get_cargo_type;
+        if ($elt_type =~ /node/) {
+            $$data_ref = \@a;
+            return;
+        }
+
+        # use regular YAML flow if any string of the list is more than 10 chars.
+        my @len = map {length} @a;
+        if ( max(@len) > 10) {
+            $$data_ref = \@a;
+            return;
+        }
+
+        $$data_ref = $yp->preserved_sequence(\@a, style => YAML_FLOW_SEQUENCE_STYLE);
+        return;
     };
 
     my $node_content_cb = sub  ($scanner, $data_ref, $node, @element) {
@@ -231,7 +249,7 @@ sub dump_as_yaml_pp ($self, %args) {
 
 sub dump_as_yaml($self, %args) {
     my $yp = YAML::PP->new(
-        preserve => PRESERVE_ORDER | PRESERVE_SCALAR_STYLE,
+        preserve => PRESERVE_ORDER | PRESERVE_SCALAR_STYLE | PRESERVE_FLOW_STYLE,
         boolean => 'boolean',
     );
     my $result = $self->dump_as_yaml_pp(%args);
