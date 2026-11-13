@@ -2,6 +2,7 @@
 
 use ExtUtils::testlib;
 use Data::Dumper;
+use Storable qw/dclone/;
 use Test::More;
 use Test::Differences;
 use Test::Memory::Cycle;
@@ -217,8 +218,9 @@ subtest "ordered hash load with hash ref instead of array ref" => sub {
     );
     ok( $inst, "created 3rd dummy instance" );
     my $root3 = $inst3->config_root;
-    $perl_data->{ordered_hash} = { @{ $expect->{ordered_hash} }, __order => [qw/y x z/] };
-    $root3->load_data($perl_data);
+    my $pdata = dclone($perl_data);
+    $pdata->{ordered_hash} = { @{ $expect->{ordered_hash} }, __order => [qw/y x z/] };
+    $root3->load_data($pdata);
 
     my @tries = (
         [ 'olist'           => $expect->{olist} ],
