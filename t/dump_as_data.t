@@ -33,30 +33,45 @@ ok( $root, "Config root created" );
 my $perl_data;
 my $cml_dump;
 
-my $expect = {
-    'olist'         => [ { 'X' => 'Av' }, { 'X' => 'Bv' } ],
-    'my_check_list' => ['toto'],
-    'tree_macro'    => 'mXY',
-    'ordered_hash'   => [ 'z', '1', 'y', '2', 'x', '3' ],
-    'another_string' => 'toto tata',
-    bool_list => [ false, true ],
-    'listb'          => ['bb'],
-    'my_reference'   => 'titi',
-    'hash_a'         => {
-        'toto' => 'toto_value',
-        'titi' => 'titi_value',
-    },
-    'std_id' => {
-        'ab' => { 'X' => 'Bv' },
-        'bc' => { 'X' => 'Av' }
-    },
-    'lista' => [qw/a b c d g/],
-    'warp'  => {
-        'warp2' => {
-            'aa2' => 'foo bar'
-        }
-    },
-};
+sub get_expected_dump {
+    return {
+        'olist'         => [ { 'X' => 'Av' }, { 'X' => 'Bv' } ],
+        'my_check_list' => ['toto'],
+        'tree_macro'    => 'mXY',
+        'ordered_hash'   => [ 'z', '1', 'y', '2', 'x', '3' ],
+        'another_string' => 'toto tata',
+        bool_list => [ false, true ],
+        'listb'          => ['bb'],
+        'my_reference'   => 'titi',
+        'hash_a'         => {
+            'toto' => 'toto_value',
+            'titi' => 'titi_value',
+        },
+        'std_id' => {
+            'ab' => { 'X' => 'Bv' },
+            'bc' => { 'X' => 'Av' }
+        },
+        'lista' => [qw/a b c d g/],
+        'warp'  => {
+            'warp2' => {
+                'aa2' => 'foo bar'
+            }
+        },
+    }
+}
+
+# add default information provided by model to check full dump
+sub get_expected_dump_with_default_values {
+    my $expect = get_expected_dump();
+    $expect->{string_with_def} = 'yada yada';
+    $expect->{int_v}           = 10;
+    $expect->{olist}[0]{DX}    = 'Dv';
+    $expect->{olist}[1]{DX}    = 'Dv';
+    $expect->{std_id}{ab}{DX}  = 'Dv';
+    $expect->{std_id}{bc}{DX}  = 'Dv';
+    $expect->{a_uniline_with_default} = 'yada yada';
+    return $expect;
+}
 
 subtest "add fixture" => sub {
     my $step = '
@@ -96,7 +111,7 @@ subtest "perl dump" => sub {
 
     print Dumper $perl_data if $trace;
 
-    is_deeply($perl_data, $expect, "check data dump" );
+    is_deeply($perl_data, get_expected_dump(), "check data dump" );
 };
 
 subtest "check default mapping of boolean value type" => sub {
@@ -123,16 +138,8 @@ subtest "check mapping of boolean value type to Perl boolean" => sub {
 };
 
 subtest "dump in user mode" =>  sub {
-    # add default information provided by model to check full dump
-    $expect->{string_with_def} = 'yada yada';
-    $expect->{int_v}           = 10;
-    $expect->{olist}[0]{DX}    = 'Dv';
-    $expect->{olist}[1]{DX}    = 'Dv';
-    $expect->{std_id}{ab}{DX}  = 'Dv';
-    $expect->{std_id}{bc}{DX}  = 'Dv';
-    $expect->{a_uniline_with_default} = 'yada yada';
     my $full_data = $root->dump_as_data(mode => 'user');
-
+    my $expect = get_expected_dump_with_default_values();
     is_deeply( $full_data, $expect, "check full data dump" );
 };
 
@@ -160,6 +167,7 @@ subtest "test load and dump data" => sub {
 
 
 subtest "try partial dumps" => sub {
+    my $expect = get_expected_dump_with_default_values();
     my @tries = (
         [ 'olist'           => $expect->{olist} ],
         [ 'olist:0'         => $expect->{olist}[0] ],
@@ -202,6 +210,7 @@ subtest "test ordered_hash warnings" => sub {
 };
 
 subtest "ordered hash load with hash ref instead of array ref" => sub {
+    my $expect = get_expected_dump_with_default_values();
     my $inst3 = $model->instance(
         root_class_name => 'Master',
         instance_name   => 'test3'
