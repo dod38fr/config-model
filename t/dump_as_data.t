@@ -1,7 +1,9 @@
 # -*- cperl -*-
 
 use ExtUtils::testlib;
+use Data::Dumper;
 use Test::More;
+use Test::Differences;
 use Test::Memory::Cycle;
 use Test::Log::Log4perl;
 use Config::Model;
@@ -12,13 +14,15 @@ use strict;
 use lib "t/lib";
 use boolean;
 
+my $dump_model_file = 'dump_load_model.pl';
+
 Test::Log::Log4perl->ignore_priority("info");
 
 my ($model, $trace) = init_test();
 
 my $inst = $model->instance(
     root_class_name => 'Master',
-    model_file      => 'dump_load_model.pl',
+    model_file      => $dump_model_file,
     instance_name   => 'test1'
 );
 ok( $inst, "created dummy instance" );
@@ -26,37 +30,8 @@ ok( $inst, "created dummy instance" );
 my $root = $inst->config_root;
 ok( $root, "Config root created" );
 
-my $step = '
-std_id:ab X=Bv -
-std_id:bc X=Av -
-bool_list=0,1
-tree_macro=mXY
-another_string="toto tata"
-hash_a:toto=toto_value
-hash_a:titi=titi_value
-ordered_hash:z=1
-ordered_hash:y=2
-ordered_hash:x=3
-lista=a,b,c,d
-olist:0 X=Av -
-olist:1 X=Bv -
-my_check_list=toto my_reference="titi"
-warp warp2 aa2="foo bar"
-';
-
-$step =~ s/\n/ /g;
-
-note("steps are $step") if $trace;
-ok( $root->load( step => $step ), "set up data in tree" );
-
-# load some values with undef
-$root->fetch_element('hash_a')->fetch_with_id('undef_val');
-$root->fetch_element('lista')->fetch_with_id(6)->store('g');
-
-$root->load_data( { listb => 'bb' } );
-ok( 1, "loaded single array element as listb => 'bb'" );
-
-my $data = $root->dump_as_data( full_dump => 0 );
+my $perl_data;
+my $cml_dump;
 
 my $expect = {
     'olist'         => [ { 'X' => 'Av' }, { 'X' => 'Bv' } ],
@@ -83,9 +58,46 @@ my $expect = {
     },
 };
 
-#use Data::Dumper; print Dumper $data ;
+subtest "add fixture" => sub {
+    my $step = '
+std_id:ab X=Bv -
+std_id:bc X=Av -
+bool_list=0,1
+tree_macro=mXY
+another_string="toto tata"
+hash_a:toto=toto_value
+hash_a:titi=titi_value
+ordered_hash:z=1
+ordered_hash:y=2
+ordered_hash:x=3
+lista=a,b,c,d
+olist:0 X=Av -
+olist:1 X=Bv -
+my_check_list=toto my_reference="titi"
+warp warp2 aa2="foo bar"
+';
 
-is_deeply( $data, $expect, "check data dump" );
+    $step =~ s/\n/ /g;
+
+    note("steps are $step") if $trace;
+    ok( $root->load( step => $step ), "set up data in tree" );
+};
+
+subtest "perl dump" => sub {
+
+    # load some values with undef
+    $root->fetch_element('hash_a')->fetch_with_id('undef_val');
+    $root->fetch_element('lista')->fetch_with_id(6)->store('g');
+
+    $root->load_data( { listb => 'bb' } );
+    ok( 1, "loaded single array element as listb => 'bb'" );
+
+    $perl_data = $root->dump_as_data( full_dump => 0 );
+
+    print Dumper $perl_data if $trace;
+
+    is_deeply($perl_data, $expect, "check data dump" );
+};
 
 subtest "check default mapping of boolean value type" => sub {
     my $data = $root->dump_as_data( full_dump => 0 );
@@ -110,63 +122,71 @@ subtest "check mapping of boolean value type to Perl boolean" => sub {
     }
 };
 
-# add default information provided by model to check full dump
-$expect->{string_with_def} = 'yada yada';
-$expect->{int_v}           = 10;
-$expect->{olist}[0]{DX}    = 'Dv';
-$expect->{olist}[1]{DX}    = 'Dv';
-$expect->{std_id}{ab}{DX}  = 'Dv';
-$expect->{std_id}{bc}{DX}  = 'Dv';
-$expect->{a_uniline_with_default} = 'yada yada';
-my $full_data = $root->dump_as_data(mode => 'user');
+subtest "dump in user mode" =>  sub {
+    # add default information provided by model to check full dump
+    $expect->{string_with_def} = 'yada yada';
+    $expect->{int_v}           = 10;
+    $expect->{olist}[0]{DX}    = 'Dv';
+    $expect->{olist}[1]{DX}    = 'Dv';
+    $expect->{std_id}{ab}{DX}  = 'Dv';
+    $expect->{std_id}{bc}{DX}  = 'Dv';
+    $expect->{a_uniline_with_default} = 'yada yada';
+    my $full_data = $root->dump_as_data(mode => 'user');
 
-is_deeply( $full_data, $expect, "check full data dump" );
+    is_deeply( $full_data, $expect, "check full data dump" );
+};
 
-my $inst2 = $model->instance(
-    root_class_name => 'Master',
-    instance_name   => 'test2'
-);
-ok( $inst2, "created 2nd dummy instance" );
 
-my $root2 = $inst2->config_root;
-ok( $root2, "Config root2  created" );
+subtest "test load and dump data" => sub {
+    my $dump1 = $root->dump_tree;
 
-$root2->load_data($data);
+    my $inst2 = $model->instance(
+        root_class_name => 'Master',
+        instance_name   => 'test2'
+    );
+    ok( $inst2, "created 2nd dummy instance" );
 
-ok( 1, "loaded perl data structure in 2nd instance" );
+    my $root2 = $inst2->config_root;
+    ok( $root2, "Config root2  created" );
 
-my $dump1 = $root->dump_tree;
-my $dump2 = $root2->dump_tree;
+    $root2->load_data($perl_data);
 
-is( $dump2, $dump1, "check that dump of 2nd tree is identical to dump of the first tree" );
+    ok( 1, "loaded perl data structure in 2nd instance" );
 
-# try partial dumps
+    my $dump2 = $root2->dump_tree;
 
-my @tries = (
-    [ 'olist'           => $expect->{olist} ],
-    [ 'olist:0'         => $expect->{olist}[0] ],
-    [ 'olist:0 DX'      => $expect->{olist}[0]{DX} ],
-    [ 'string_with_def' => $expect->{string_with_def} ],
-    [ 'ordered_hash'    => $expect->{ordered_hash} ],
-    [ 'hash_a'          => $expect->{hash_a} ],
-    [ 'std_id:ab'       => $expect->{std_id}{ab} ],
-    [ 'my_check_list'   => $expect->{my_check_list} ],
-);
+    is( $dump2, $dump1, "check that dump of 2nd tree is identical to dump of the first tree" );
+};
 
-foreach my $test (@tries) {
-    my ( $path, $expect ) = @$test;
-    my $obj  = $root->grab($path);
-    my $dump = $obj->dump_as_data(mode => 'user');
-    is_deeply( $dump, $expect, "check data dump for '$path'" );
-}
 
-# try dump of ordered hash as hash
-my $ohah_dump = $root->grab('ordered_hash')->dump_as_data( ordered_hash_as_list => 0 );
-is_deeply(
-    $ohah_dump,
-    { __ordered_hash_order => [qw/z y x/], 'z', '1', 'y', '2', 'x', '3' },
-    "check dump of ordered hash as hash"
-);
+subtest "try partial dumps" => sub {
+    my @tries = (
+        [ 'olist'           => $expect->{olist} ],
+        [ 'olist:0'         => $expect->{olist}[0] ],
+        [ 'olist:0 DX'      => $expect->{olist}[0]{DX} ],
+        [ 'string_with_def' => $expect->{string_with_def} ],
+        [ 'ordered_hash'    => $expect->{ordered_hash} ],
+        [ 'hash_a'          => $expect->{hash_a} ],
+        [ 'std_id:ab'       => $expect->{std_id}{ab} ],
+        [ 'my_check_list'   => $expect->{my_check_list} ],
+    );
+
+    foreach my $test (@tries) {
+        my ( $path, $expect ) = @$test;
+        my $obj  = $root->grab($path);
+        my $dump = $obj->dump_as_data(mode => 'user');
+        is_deeply( $dump, $expect, "check data dump for '$path'" );
+    }
+};
+
+subtest "try dump of ordered hash as hash" => sub {
+    my $ohah_dump = $root->grab('ordered_hash')->dump_as_data( ordered_hash_as_list => 0 );
+    is_deeply(
+        $ohah_dump,
+        { __ordered_hash_order => [qw/z y x/], 'z', '1', 'y', '2', 'x', '3' },
+        "check dump of ordered hash as hash"
+    );
+};
 
 subtest "test ordered_hash warnings" => sub {
     my $tw = Test::Log::Log4perl->get_logger("Tree.Element.Id.Hash");
@@ -181,33 +201,34 @@ subtest "test ordered_hash warnings" => sub {
     Test::Log::Log4perl->end("warnings without __order");
 };
 
-# test ordered hash load with hash ref instead of array ref
-my $inst3 = $model->instance(
-    root_class_name => 'Master',
-    instance_name   => 'test3'
-);
-ok( $inst, "created 3rd dummy instance" );
-my $root3 = $inst3->config_root;
-$data->{ordered_hash} = { @{ $expect->{ordered_hash} }, __order => [qw/y x z/] };
-$root3->load_data($data);
+subtest "ordered hash load with hash ref instead of array ref" => sub {
+    my $inst3 = $model->instance(
+        root_class_name => 'Master',
+        instance_name   => 'test3'
+    );
+    ok( $inst, "created 3rd dummy instance" );
+    my $root3 = $inst3->config_root;
+    $perl_data->{ordered_hash} = { @{ $expect->{ordered_hash} }, __order => [qw/y x z/] };
+    $root3->load_data($perl_data);
 
-@tries = (
-    [ 'olist'           => $expect->{olist} ],
-    [ 'olist:0'         => $expect->{olist}[0] ],
-    [ 'olist:0 DX'      => $expect->{olist}[0]{DX} ],
-    [ 'string_with_def' => $expect->{string_with_def} ],
-    [ 'ordered_hash'    => [qw/y 2 x 3 z 1/] ],
-    [ 'hash_a'          => $expect->{hash_a} ],
-    [ 'std_id:ab'       => $expect->{std_id}{ab} ],
-    [ 'my_check_list'   => $expect->{my_check_list} ],
-);
+    my @tries = (
+        [ 'olist'           => $expect->{olist} ],
+        [ 'olist:0'         => $expect->{olist}[0] ],
+        [ 'olist:0 DX'      => $expect->{olist}[0]{DX} ],
+        [ 'string_with_def' => $expect->{string_with_def} ],
+        [ 'ordered_hash'    => [qw/y 2 x 3 z 1/] ],
+        [ 'hash_a'          => $expect->{hash_a} ],
+        [ 'std_id:ab'       => $expect->{std_id}{ab} ],
+        [ 'my_check_list'   => $expect->{my_check_list} ],
+    );
 
-foreach my $test (@tries) {
-    my ( $path, $expect ) = @$test;
-    my $obj  = $root3->grab($path);
-    my $dump = $obj->dump_as_data(mode => 'user');
-    is_deeply( $dump, $expect, "check data dump for '$path'" );
-}
+    foreach my $test (@tries) {
+        my ( $path, $expect ) = @$test;
+        my $obj  = $root3->grab($path);
+        my $dump = $obj->dump_as_data(mode => 'user');
+        is_deeply( $dump, $expect, "check data dump for '$path'" );
+    }
+};
 
 memory_cycle_ok($model, "memory cycles");
 
