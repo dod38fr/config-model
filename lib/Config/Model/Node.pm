@@ -80,8 +80,7 @@ has gist => (
     default => '',
 );
 
-sub fetch_gist {
-    my $self = shift;
+sub fetch_gist ($self) {
     my $gist = $self->gist // '';
     # handle hash or list element count
     $gist =~ s!\@\{([\w -]+)\}!$self->grab($1)->fetch_size!ge;
@@ -115,8 +114,7 @@ has config_model => (
     builder  => '_config_model'
 );
 
-sub _config_model {
-    my $self = shift;
+sub _config_model ($self) {
     return $self->instance->config_model;
 }
 
@@ -138,16 +136,13 @@ has warned_deprecated_element => (
 ) ;
 
 # attribute is defined in Config::Model::Anything
-sub _backend_support_annotation {
-    my $self = shift;
+sub _backend_support_annotation ($self) {
     return $self->backend_mgr ? $self->backend_mgr->support_annotation
         :  $self->parent      ? $self->parent->backend_support_annotation
         :                       undef ; # no backend at all. test only
 }
 
-sub BUILD {
-    my $self = shift;
-
+sub BUILD ($self, $) {
     my $caller_class = defined $self->parent ? $self->parent->name : 'user';
 
     my $class_name = $self->config_class_name;
@@ -204,9 +199,7 @@ sub create_element ($self, @args) {
     return $self->$method( $element_name, $check );
 }
 
-sub create_node {
-    my ( $self, $element_name, $check ) = @_;
-
+sub create_node ($self, $element_name, $check) {
     my $element_info = dclone( $self->{model}{element}{$element_name} );
     my $config_class_name = $element_info->{config_class_name};
 
@@ -226,8 +219,7 @@ sub create_node {
     return $self->{element}{$element_name} = $self->load_node(@args);
 }
 
-sub create_warped_node {
-    my ( $self, $element_name, $check ) = @_;
+sub create_warped_node ($self, $element_name, $check) {
 
     my $element_info = dclone( $self->{model}{element}{$element_name} );
 
@@ -245,8 +237,7 @@ sub create_warped_node {
         Config::Model::WarpedNode->new( %$element_info, @args );
 }
 
-sub create_leaf {
-    my ( $self, $element_name, $check ) = @_;
+sub create_leaf ($self, $element_name, $check) {
 
     my $element_info = dclone( $self->{model}{element}{$element_name} );
 
@@ -272,8 +263,7 @@ my %id_class_hash = (
     check_list => 'CheckList',
 );
 
-sub create_id {
-    my ( $self, $element_name, $check ) = @_;
+sub create_id ($self, $element_name, $check) {
 
     my $element_info = dclone( $self->{model}{element}{$element_name} );
     my $type         = delete $element_info->{type};
@@ -303,9 +293,7 @@ sub create_id {
 }
 
 # check validity of level and status declaration.
-sub check_properties {
-    my $self = shift;
-
+sub check_properties ($self) {
     # a model should no longer contain attributes attached to
     # an element (like description, level ...). There are copied here
     # because Node needs them as hash or lists
@@ -363,9 +351,7 @@ sub init ($self, @args) {
     return;
 }
 
-sub read_config_data {
-    my ( $self, %args ) = @_;
-
+sub read_config_data ($self, %args) {
     my $model = $self->{model};
 
     if ( $self->location and $args{config_file} ) {
@@ -408,8 +394,7 @@ sub is_auto_write_for_type ($self, @args) {
     return $self->backend_mgr->is_auto_write_for_type(@args);
 }
 
-sub name {
-    my $self = shift;
+sub name ($self) {
     return $self->location() || $self->config_class_name;
 }
 
@@ -448,8 +433,7 @@ sub has_element ($self, @args) {
 }
 
 # should I autovivify this element: NO
-sub find_element {
-    my ( $self, $name, %args ) = @_;
+sub find_element ($self, $name, %args) {
     croak "find_element: missing element name" unless defined $name;
 
     # should be the case if people are using cme edit
@@ -473,8 +457,7 @@ sub element_model ($self, $elt_name) {
     return $self->{model}{element}{ $elt_name };
 }
 
-sub element_type {
-    my ($self, $name) = @_;
+sub element_type ($self, $name) {
     croak "element_type: missing element name" unless $name;
 
     my $element_info = $self->{model}{element}{$name} // $self-> _get_accepted_data($name);
@@ -541,8 +524,7 @@ sub get_element_names ($self, %args) {
     return wantarray ? @result : join( ' ', @result );
 }
 
-sub children {
-    my $self = shift;
+sub children ($self) {
     return $self->get_element_names;
 }
 
@@ -689,8 +671,7 @@ sub fetch_element ($self, @args) {
     return $self->fetch_element_no_check($element_name);
 }
 
-sub fetch_element_no_check {
-    my ( $self, $element_name ) = @_;
+sub fetch_element_no_check ($self, $element_name) {
     return $self->{element}{$element_name};
 }
 
@@ -767,8 +748,7 @@ sub is_element_available ($self, @args) {
     return 1;
 }
 
-sub accept_element {
-    my ( $self, $name ) = @_;
+sub accept_element ($self, $name) {
 
     my $model_data = $self->{model}{element};
 
@@ -782,8 +762,7 @@ sub accept_element {
 }
 
 # return accepted model data or undef
-sub _get_accepted_data {
-    my ( $self, $name ) = @_;
+sub _get_accepted_data ($self, $name) {
 
     return unless defined $self->{model}{accept};
 
@@ -815,14 +794,11 @@ sub _get_accepted_data {
     return ;
 }
 
-sub accept_regexp {
-    my ($self) = @_;
-
+sub accept_regexp ($self) {
     return @{ $self->{model}{accept_list} || [] };
 }
 
-sub reset_accepted_element_model {
-    my ( $self, $element_name, $accept_model ) = @_;
+sub reset_accepted_element_model ($self, $element_name, $accept_model) {
 
     my $model = dclone $accept_model ;
     my $accept_after = delete $model->{accept_after};
@@ -1050,7 +1026,7 @@ sub copy_from ($self, @args) {
 
 # TODO: need Pod::Text attribute -> move that to a role ?
 # to translate Pod description to plain text when help is displayed
-sub get_help ($self, $tag = '', $elt_name = ''){
+sub get_help ($self, $tag = '', $elt_name = '') {
     if ($elt_name) {
         if ( $tag !~ /^(summary|description)$/ ) {
             croak "get_help: wrong argument $tag, expected ", "'description' or 'summary'";
@@ -1064,9 +1040,7 @@ sub get_help ($self, $tag = '', $elt_name = ''){
     return $self->{model}{class_description} // '';
 }
 
-sub get_info {
-    my $self = shift;
-
+sub get_info ($self) {
     my @items = ( 'type: ' . $self->get_type, 'class name: ' . $self->config_class_name, );
 
     my @rexp = $self->accept_regexp;
