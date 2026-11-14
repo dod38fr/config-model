@@ -762,40 +762,47 @@ sub accept_element ($self, $name) {
 }
 
 # return accepted model data or undef
-sub _get_accepted_data ($self, $name) {
+sub _get_accepted_data ($self, $candidate) {
 
     return unless defined $self->{model}{accept};
 
     eval {require Text::Levenshtein::Damerau} ;
     my $has_tld = ! $@ ;
 
-    foreach my $accept_regexp ( @{ $self->{model}{accept_list} } ) {
-        next unless  $name =~ /^$accept_regexp$/;
+    foreach my $accept_name ( @{ $self->{model}{accept_list} } ) {
+        my $accept_regexp = $self->{model}{accept}{$accept_name}{pattern};
+        next unless  $candidate =~ /^$accept_regexp$/;
         my $element_list = $self->{original_model}{element_list} ;
 
         if ($has_tld and $element_list and @$element_list) {
-            my $tld = Text::Levenshtein::Damerau->new($name);
+            my $tld = Text::Levenshtein::Damerau->new($candidate);
             my $tld_arg = {list => $element_list };
             my $dist = $tld->dld_best_distance($tld_arg);
             if ($dist < 3) {
                 my $best = $tld->dld_best_match($tld_arg);
                 $user_logger->warn(
                     "Warning: ".$self->location
-                    ." '$name' is confusingly close to '$best' (edit distance is $dist)."
+                    ." '$candidate' is confusingly close to '$best' (edit distance is $dist)."
                     ." Is there a typo ?"
                 );
             }
 
         }
 
-        return $self->{model}{accept}{$accept_regexp};
+        $logger->info("$candidate parameter accepted with $accept_name accept rule");
+
+        # shallow clone
+        my %accepted_data = $self->{model}{accept}{$accept_name}->%*;
+        delete $accepted_data{pattern};
+
+        return \%accepted_data;
     }
 
     return ;
 }
 
 sub accept_regexp ($self) {
-    return @{ $self->{model}{accept_list} || [] };
+    return map {$self->{model}{accept}{$_}{pattern}} $self->{model}{accept_list}->@*;
 }
 
 sub reset_accepted_element_model ($self, $element_name, $accept_model) {
@@ -1317,6 +1324,7 @@ Example:
 
  accept => [
     {
+        name => 'allow_list_prefix',
         pattern => 'list.*',
         type => 'list',
         cargo => {
@@ -1325,6 +1333,7 @@ Example:
         },
     },
     {
+        name => 'allow_str_prefix',
         pattern => 'str.*',
         type => 'leaf',
         value_type => 'uniline'
@@ -1332,6 +1341,8 @@ Example:
   ]
 
 All C<element> parameters can be used in specifying accepted elements.
+
+C<name> is the name of the accept rule and is used only for error messages of logs.
 
 If L<Text::Levenshtein::Damerau> module is installed, a warning is
 issued if an accepted element is too close to an existing element.
@@ -1346,6 +1357,7 @@ Example:
     { name => 'Bug', type => 'leaf', value_type => 'uniline' } ,
  ]
  accept => [{
+     name => "bug_param",
      pattern => 'Bug-.*',
      type => 'leaf'
      value_type => 'uniline',

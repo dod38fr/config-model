@@ -676,23 +676,44 @@ sub extract_element_list ($self, $raw_model) {
 # in [ { pattern => '', info}, ...]
 sub translate_legacy_accept_info ($self, $config_class_name, $accept_info) {
     return unless defined $accept_info;
-
-    # already translated
-    return $accept_info if ref $accept_info->[0] eq 'HASH';
-
-    $self->show_legacy_issue(
-        "$config_class_name class: accept attribute should be a list of hash "
-        ."with 'pattern' key. I.e. something like [ { pattern => 'xyz.*', info}, ...] instead "
-        ."of [ 'xyz.*' => {info}, ... ]",
-        "note"
-    );
-
     my @new;
-    while (@$accept_info) {
-        my $pattern = shift $accept_info->@*;
-        my $info = shift $accept_info->@*;
-        $info->{pattern} = $pattern;
-        push @new, $info;
+    if (ref $accept_info->[0] eq 'HASH') {
+        # already translated
+        @new = $accept_info->@*;
+    }
+    else {
+        $self->show_legacy_issue(
+            "$config_class_name class: accept attribute should be a list of hash "
+            ."with 'pattern' key. I.e. something like [ { pattern => 'xyz.*', info}, ...] instead "
+            ."of [ 'xyz.*' => {info}, ... ]",
+            "note"
+        );
+
+        while (@$accept_info) {
+            my $pattern = shift $accept_info->@*;
+            my $info = shift $accept_info->@*;
+            $info->{name} = $pattern;
+            push @new, $info;
+        }
+    }
+
+    # now check if name is provided
+    foreach my $item (@new) {
+        if (not defined $item->{name} and not defined $item->{pattern}) {
+            $self->show_legacy_issue(
+                "$config_class_name class: accept attribute should feature a name parameter, using pattern instead",
+                "note"
+            );
+            $item->{name} = $item->{pattern};
+        }
+        if (defined $item->{name} and not defined $item->{pattern}) {
+            # happens when old representation is dumped by Config::Model::Itself
+            $self->show_legacy_issue(
+                "$config_class_name class: accept attribute should feature a pattern parameter, using name instead",
+                "note"
+            );
+            $item->{pattern} = $item->{name};
+        }
     }
 
     return \@new;
@@ -705,15 +726,16 @@ sub extract_accept_parameter ($self, $config_class_name, $model, $raw_model) {
     my $accept_info = delete $raw_model->{'accept'} || [];
 
     foreach my $info ($accept_info->@*) {
-        my $pattern = delete $info->{pattern};
+        my $name = delete $info->{name};
+        my $pattern = $info->{pattern};
         if (not $pattern) {
             Config::Model::Exception::ModelDeclaration->throw(
                 error => "create class $config_class_name: Missing pattern attribute for accept spec"
             );
         }
 
-        push @accept_list, $pattern;
-        $accept_hash{$pattern} = $info;
+        push @accept_list, $name;
+        $accept_hash{$name} = $info;
     }
 
     $model->{accept}      = \%accept_hash;
