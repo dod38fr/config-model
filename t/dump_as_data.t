@@ -74,6 +74,100 @@ sub get_expected_dump_with_default_values {
     return $expect;
 }
 
+subtest "dump ordered_hash of value" => sub {
+    {
+        my $step = '
+ordered_hash:z=1
+ordered_hash:y=2
+ordered_hash:x=3
+';
+
+        $step =~ s/\n/ /g;
+
+        ok( $root->load( step => $step ), "set up ordered_hash data" );
+    }
+
+    {
+        my $data = $root->dump_as_data(mode => 'custom');
+        my $expect = { ordered_hash => [ 'z', '1', 'y', '2', 'x', '3' ]};
+        eq_or_diff( $data, $expect, "check plain perl dump" );
+    }
+
+    {
+        my $data = $root->dump_as_data(
+            mode => 'custom',
+            ordered_hash_as_list_of_hashes => 1,
+        );
+
+        my $expect = {
+            ordered_hash =>  [
+                { name => 'z', value => '1'},
+                { name => 'y', value => '2'},
+                { name => 'x', value => '3'},
+            ]
+        };
+        eq_or_diff( $data, $expect, "check list_of_hash dump indexed by name" );
+    }
+
+    {
+        my $data = $root->dump_as_data(
+            mode => 'custom',
+            ordered_hash_as_list_of_hashes => 1,
+            ordered_hash_key_name => "key"
+        );
+
+        my $expect = {
+            ordered_hash => [
+                { key => 'z', value => '1'},
+                { key => 'y', value => '2'},
+                { key => 'x', value => '3'},
+            ]
+        };
+        eq_or_diff( $data, $expect, "check list_of_hash data dump indexed by key" );
+    }
+    $root->load("ordered_hash:.clear");
+};
+
+subtest "dump ordered_hash_of_node" => sub {
+    {
+        my $step = '
+ordered_hash_of_node:z aa2=foo_x -
+ordered_hash_of_node:y aa2=foo_y ab2=bar_y -
+';
+
+        $step =~ s/\n/ /g;
+
+        ok( $root->load( step => $step ), "set up ordered_hash_of_node data in tree" );
+    }
+
+
+    {
+        my $data_str = $root->dump_as_data(
+            mode => 'custom',
+            ordered_hash_as_list_of_hashes => 1,
+            ordered_hash_key_name => "key"
+        );
+
+        my $expect = {
+            ordered_hash_of_node => [
+                {
+                    aa2 => 'foo_x',
+                    key => 'z'
+                },
+                {
+                    aa2 => 'foo_y',
+                    ab2 => 'bar_y',
+                    key => 'y'
+                }
+            ]
+        };
+
+        eq_or_diff( $data_str, $expect, "check list_of_hash dump of ordered hash of node" );
+    }
+
+    $root->load("ordered_hash_of_node:.clear");
+};
+
 subtest "add fixture" => sub {
     my $step = '
 std_id:ab X=Bv -
@@ -186,15 +280,6 @@ subtest "try partial dumps" => sub {
         my $dump = $obj->dump_as_data(mode => 'user');
         is_deeply( $dump, $expect, "check data dump for '$path'" );
     }
-};
-
-subtest "try dump of ordered hash as hash" => sub {
-    my $ohah_dump = $root->grab('ordered_hash')->dump_as_data( ordered_hash_as_list => 0 );
-    is_deeply(
-        $ohah_dump,
-        { __ordered_hash_order => [qw/z y x/], 'z', '1', 'y', '2', 'x', '3' },
-        "check dump of ordered hash as hash"
-    );
 };
 
 subtest "test ordered_hash warnings" => sub {
