@@ -585,7 +585,7 @@ Returns the number of elements of the hash.
 
 =head2 fetch_gist
 
-Returns the gist of the hash, i.e. a string containg the
+Returns the gist of the hash, i.e. a string containing the
 list of hash keys, truncated to 15 char.
 
 The gist value should be used in UI or in user messages, but should

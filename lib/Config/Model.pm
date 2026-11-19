@@ -2486,7 +2486,7 @@ configuration file.
 
 =item legacy
 
-Specify the action to take on depracated model constructs. Either
+Specify the action to take on deprecated model constructs. Either
 C<die>, C<warn> (default), C<note> or C<ignore>.
 
 Except for C<die>, depreccation messages are sent through

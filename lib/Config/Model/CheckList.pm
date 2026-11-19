@@ -1149,7 +1149,7 @@ L<Config::Model::Value/get_info> for more details.
 
 =head2 fetch_gist
 
-Returns the gist of the checked values, i.e. a string containg the
+Returns the gist of the checked values, i.e. a string containing the
 list of checked values, truncated to 15 char.
 
 The gist value should be used in UI or in user messages, but should

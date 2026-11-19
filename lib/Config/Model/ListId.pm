@@ -568,7 +568,7 @@ Returns the number of elements of the list.
 
 =head2 fetch_gist
 
-Returns the gist of the array, i.e. a string containg the
+Returns the gist of the array, i.e. a string containing the
 list of value gist, truncated to 15 char.
 
 This applies to list of values or to list of nodes.
