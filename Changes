@@ -9,6 +9,10 @@
     * Node: allow constructing a gist with any element
     * ListId: allow sorting a list of nodes
 
+  Model changes:
+    * add "name" attribute to accept parameter.
+      This breaks Config::Models::Itself < 2.033
+
   Bug fixes:
     * Loader: fix ~ (clear) action on check_list
     * Node gist: handle node with missing mandatory value
