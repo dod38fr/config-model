@@ -7,6 +7,7 @@ use warnings;
 return [
     [
         name    => 'SubSlave2',
+        gist => "aa2: {aa2}", # used to sort a list according to aa2 value
         element => [
             [qw/aa2 ab2 ac2 ad2 Z/] => { type => 'leaf', value_type => 'string' } ]
     ],
@@ -149,6 +150,13 @@ return [
                 cargo => {
                     type        => 'node',
                     config_class_name => 'SlaveZ'
+                },
+            },
+            olist2 => {
+                type              => 'list',
+                cargo => {
+                    type        => 'node',
+                    config_class_name => 'SubSlave2'
                 },
             },
             bool_list => {

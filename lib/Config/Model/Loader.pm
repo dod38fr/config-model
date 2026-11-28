@@ -487,7 +487,6 @@ sub _load_check_list {
     # function_args are the arguments passed to the load command
     my %dispatch_action = (
         list_leaf => {
-            ':.sort'          => sub { $_[1]->sort;  return 'ok';},
             ':.push'          => sub { $_[1]->push( @_[ 5 .. $#_ ] ); return 'ok'; },
             ':.unshift'       => sub { $_[1]->unshift( @_[ 5 .. $#_ ] ); return 'ok'; },
             ':.insert_at'     => sub { $_[1]->insert_at( @_[ 5 .. $#_ ] ); return 'ok'; },
@@ -496,6 +495,7 @@ sub _load_check_list {
             ':.ensure'        => \&_ensure_list_value,
         },
         'list_*' => {
+            ':.sort'          => sub { $_[1]->sort;  return 'ok';},
             ':.copy'          => sub { $_[1]->copy( $_[5], $_[6] ); return 'ok'; },
             ':.clear'         => sub { $_[1]->clear; return 'ok'; },
         },
@@ -527,6 +527,7 @@ sub _load_check_list {
 
     my %equiv = (
         'hash_*' => { qw/:@ :.sort :.move :.rename/},
+        'list_*' => { qw/:@ :.sort/},
         list_leaf => { qw/:@ :.sort :< :.push :> :.unshift/ },
         # fix for cme gh#2
         '*_leaf' => { qw/:-= :.rm_value :-~ :.rm_match :=~ :.substitute/ },
@@ -1342,7 +1343,11 @@ Unshift C<yy> value on C<xxx> list
 
 =item xxx:@ or xxx:.sort
 
-Sort the list
+When applied to a list, the list is sorted using the gist of the
+content. See L<Config::Model::ListId/sort> for details.
+
+When applied to an ordered hash, the hash is ordered using the hash
+keys.
 
 =item xxx:.insert_at(yy,zz)
 

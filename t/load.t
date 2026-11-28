@@ -620,6 +620,30 @@ subtest "test sort and insort on ordered hash" => sub {
     eq_or_diff( [$ohon->fetch_all_indexes()],[qw/d g/], "check sorted keys") ;
 };
 
+subtest "test sort on list of nodes" => sub {
+    # sort should reverse the nodes
+    $root->load('olist2:0 aa2=zv1 ab2=bv1 - olist2:1 aa2=xv1 ab2=cv2');
+    # should according to SubSlave2 gist
+    $root->load('olist2:.sort');
+
+    my $list = $root->fetch_element('olist2');
+    my @expect = (
+        {aa2 => 'xv1', ab2 => 'cv2',},
+        {aa2 => 'zv1', ab2 => 'bv1',},
+    );
+    my $idx = 0;
+    foreach my $t (@expect) {
+        foreach my $k (sort keys $t->%*) {
+            is(
+                $list->fetch_with_id($idx)->fetch_element_value($k),
+                $t->{$k},
+                "check idx $idx key $k"
+           );
+        }
+        $idx++;
+    }
+};
+
 subtest "test list.ensure" => sub {
     my $lista = $root->fetch_element('lista');
     $root->load('lista=a,b,c,d');
