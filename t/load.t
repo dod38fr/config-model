@@ -587,7 +587,7 @@ subtest "test insert_before" => sub {
     );
 };
 
-subtest "test sort and insort" => sub {
+subtest "test sort and insort on list" => sub {
     my @set1 = qw/c1 e i1 j1 p1/;
     my @set2 = qw/a2 z2 d2 e b2 k2/;
     my $lista = $root->fetch_element('lista');
@@ -600,6 +600,9 @@ subtest "test sort and insort" => sub {
     $root->load( qq!lista:.insort("$tricky")! );
     eq_or_diff( [ $lista->fetch_all_values ], [ sort( @set1, @set2, $tricky ) ], "check insort result" );
 
+};
+
+subtest "test sort and insort on ordered hash" => sub {
     # test sort on ordered hash
     my $oh = $root->fetch_element('ordered_hash');
     $root->load('ordered_hash:b=bv ordered_hash:a=av');
