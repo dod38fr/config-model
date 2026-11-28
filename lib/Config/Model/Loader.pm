@@ -512,9 +512,9 @@ sub _load_check_list {
             ':.clear'         => sub { $_[1]->clear; return 'ok';},
         },
         # part of list or hash. leaf element have their own dispatch table
-        # (%load_value_dispatch) because the signture of the sub ref are
+        # (%load_value_dispatch) because the signature of the sub ref are
         # different between the 2 dispatch tables.
-        leaf => {
+        '*_leaf' => {
             ':.rm_value' => \&_remove_by_value,
             ':.rm_match' => \&_remove_matched_value,
             ':.substitute' => \&_substitute_value,
@@ -529,7 +529,7 @@ sub _load_check_list {
         'hash_*' => { qw/:@ :.sort :.move :.rename/},
         list_leaf => { qw/:@ :.sort :< :.push :> :.unshift/ },
         # fix for cme gh#2
-        leaf => { qw/:-= :.rm_value :-~ :.rm_match :=~ :.substitute/ },
+        '*_leaf' => { qw/:-= :.rm_value :-~ :.rm_match :=~ :.substitute/ },
         fallback => { qw/:- :.rm ~ :.rm/ },
     );
 
@@ -543,7 +543,7 @@ sub _load_check_list {
         my ($dispatch, $type, $cargo_type, $action) = @_;
         return   $dispatch->{ $type.'_'.$cargo_type }{$action}
             || $dispatch->{$type.'_*'}{$action}
-            || $dispatch->{$cargo_type}{$action}
+            || $dispatch->{'*_'.$cargo_type}{$action}
             || $dispatch->{'fallback'}{$action};
     }
 
