@@ -726,9 +726,9 @@ loads C< [ 'foo','bar']> in C<$elt>
 
 =head2 sort_algorithm
 
-Returns a sub used to sort the list elements. See
-L<perlfunc/sort>. Used only for list of leaves. This method can be
-overridden to alter sort order.
+Returns a sub used to sort the list elements. By default, this sub
+sorts according the gist value. See L</sort> and L<perlfunc/sort> for
+details. This method can be overridden to alter sort order.
 
 =head2 get_info
 
