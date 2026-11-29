@@ -30,13 +30,12 @@ sub unquote (@in) {
     return @in;
 }
 
+my $quoted_string = quoted_string_re();
+
 sub _split_cmd ($cmd) {
     $logger->trace("split on: ->$cmd<-");
 
-    my $quoted_string = qr/
-                              (?: "(?: \\" | [^"] )*? ") | # double quoted string
-                              (?: '(?: \\' | [^'] )*? ')   # single quoted string
-                          /x;
+
     # split in name, action, arg
     my @command =
         $cmd =~ /

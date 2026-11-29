@@ -127,11 +127,6 @@ sub _split_cmd {
     my $cmd = shift;
     $logger->trace("split on: ->$cmd<-");
 
-    my $quoted_string = qr/
-                              (?: "(?: \\" | [^"] )*? ") | # double quoted string
-                              (?: '(?: \\' | [^'] )*? ')   # single quoted string
-                          /x;
-
     # capture parameters between ( )
     my $function_args = qr/(?:
                                \(                          # opening (
