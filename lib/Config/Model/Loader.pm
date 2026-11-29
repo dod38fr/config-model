@@ -138,7 +138,7 @@ sub _split_cmd {
                                (
                                    (?:
                                        $quoted_string ,? | # quoted string, maybe with a comma
-                                       [^)"']+             # or any other char expect ) or a quoted string
+                                       [^)"']+             # or any other char except ) or a quoted string
                                    )+                      # many times
                                )
                                \)                          # closing )
