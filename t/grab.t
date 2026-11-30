@@ -23,7 +23,7 @@ ok( $inst, "created dummy instance" );
 my $root = $inst->config_root;
 
 my $step = 'std_id:ab X=Bv - std_id:bc X=Av - std_id:"b c" X=Av - a_string="titi , toto" '
-       . '"a.string"=foo "hash.c":"i.c"="foo.c" "list.d":0="foo.d" ';
+    . '"a.string"=foo "hash.c":"i.c"="foo.c" "list.d":0="foo.d" ';
 ok( $root->load( step => $step ), "load '$step'" );
 
 subtest "standard grabs" => sub {
@@ -122,6 +122,49 @@ subtest "grab with quotes" => sub {
     is($root->grab('"hash.c"')->element_name,'hash.c',"grab hash object");
     is($root->grab_value('"hash.c":"i.c"'),'foo.c',"grab hash value");
     is($root->grab_value('"list.d":0'),'foo.d',"grab list value");
+};
+
+subtest "grab with select" => sub {
+    $root->load(
+        'olist2:.clear '.
+        'olist2:0 aa2=foo ab2=foo0 - '.
+        'olist2:1 aa2=bar ab2=bar1'
+    );
+    is($root->grab_value("olist2:.select(aa2 eq 'foo') ab2"),"foo0","select via aa2 foo value");
+    is($root->grab_value("olist2:.select(aa2 eq 'bar') ab2"),"bar1","select via aa2 bar value");
+};
+
+subtest "grab with select on list element" => sub {
+    $root->load(
+        'FileStanza:.clear '.
+        'FileStanza:0 Files=foo.c,x.c short-name=lic0 - '.
+        'FileStanza:1 Files=bar.c,y.c short-name=lic1'
+    );
+    is($root->grab_value("FileStanza:.select(Files:0 eq 'foo.c') short-name"),"lic0","select via list value");
+    is($root->grab_value(q!FileStanza:.select(Files:0 eq "bar.c") short-name!),"lic1","select via list value");
+
+    is($root->grab_value("FileStanza:.select(short-name eq 'lic0') Files:0"),"foo.c","select via short-name value");
+    is($root->grab_value("FileStanza:.select('short-name' eq 'lic1') Files:0"),"bar.c","select via short-name value");
+};
+
+subtest "check errors with select" => sub {
+    $root->load(
+        'olist2:.clear '.
+        'olist2:0 aa2=foo ab2=foo0 - '.
+        'olist2:1 aa2=bar ab2=bar1'
+    );
+    my @tests = (
+        [q!aa2 == 'foo'!, qr/Only 'eq'/, 'operator error'],
+        [q!aa2 == 'foo! , qr/mismatched quotes/, 'missing quote'],
+        # this error is not specific to .select
+        [q!xxx eq 'foo'! , "Config::Model::Exception::UnknownElement" , 'unknown element'],
+        [q!aa2 eq 'xxx'! , qr/could not find item/, 'value not found'],
+    );
+
+    foreach my $t (@tests) {
+        my ($arg, $exp, $label) = $t->@*;
+        throws_ok { $root->grab_value("olist2:.select($arg) ab2") } $exp, "check $label";
+    }
 };
 
 memory_cycle_ok($model, "memory cycle");

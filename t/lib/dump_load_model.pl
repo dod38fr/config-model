@@ -13,6 +13,23 @@ return [
     ],
 
     [
+        name => 'CopyrightContent',
+        element => [
+            Files => {
+                type => 'list',
+                cargo => {
+                    type => 'leaf',
+                    value_type => 'uniline',
+                }
+            },
+            'short-name' => {
+                type => 'leaf',
+                value_type => 'uniline',
+            }
+        ]
+    ],
+
+    [
         name    => 'SubSlave',
         element => [
             [qw/aa ab ac ad/] => { type => 'leaf', value_type => 'string' },
@@ -157,6 +174,13 @@ return [
                 cargo => {
                     type        => 'node',
                     config_class_name => 'SubSlave2'
+                },
+            },
+            FileStanza => {
+                type              => 'list',
+                cargo => {
+                    type        => 'node',
+                    config_class_name => 'CopyrightContent'
                 },
             },
             bool_list => {
