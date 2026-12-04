@@ -747,8 +747,48 @@ sub _load_list {
     return;
 }
 
-sub _load_hash {
-    my ( $self, $node, $check, $inst, $cmdref, $cmd ) = @_;
+sub _load_foreach_match ($self, $check, $element, $cmdref, $cmd, $inst) {
+    my ($element_name, $action, $f_arg, $id, $subaction, $value, $note) = @$inst;
+
+    my @keys = $element->fetch_all_indexes;
+    my $cargo_type = $element->cargo_type;
+    my $ret  = 'ok';
+    my $pattern = $id // $f_arg;
+    $pattern =~ s!^/|/$!!g if $pattern;
+    my @loop_on = $pattern ? grep { /$pattern/ } @keys : @keys;
+    if ($logger->is_debug) {
+        my $str = $pattern ? " with regex /$pattern/" : '';
+        $logger->debug("_load_hash: looping$str on keys @loop_on");
+    }
+
+    my @saved_cmd = @$cmdref;
+    foreach my $loop_id ( @loop_on ) {
+        @$cmdref = @saved_cmd;    # restore command before loop
+        my $sub_elt = $element->fetch_with_id($loop_id);
+        $self->_log_cmd($cmd,'Running foreach_map loop on %name.',$sub_elt);
+        if ( $cargo_type =~ /node/ ) {
+            # remove possible leading or trailing quote
+            $ret = $self->_load( $sub_elt, $check, $cmdref );
+        }
+        elsif ( $cargo_type =~ /leaf/ ) {
+            $ret = $self->_load_value( $sub_elt, $check, $subaction, $value, $cmdref, $cmd );
+        }
+        else {
+            Config::Model::Exception::Load->throw(
+                object  => $element,
+                command => join( '', @$inst ),
+                error   => "Hash assignment with '$action' on unexpected "
+                . "cargo_type: $cargo_type"
+            );
+        }
+
+        $logger->debug("_load_hash: loop on id $loop_id returned $ret (left cmd: @$cmdref)");
+        if ( $ret eq 'error') { return $ret; }
+    }
+    return $ret;
+}
+
+sub _load_hash ($self, $node, $check, $inst, $cmdref, $cmd) {
     my ( $element_name, $action, $f_arg, $id, $subaction, $value, $note ) = @$inst;
 
     unquote( $id, $value, $note );
@@ -765,48 +805,14 @@ sub _load_hash {
     if ( not defined $action ) {
         Config::Model::Exception::Load->throw(
             object  => $element,
-            command => join( '', map { $_ || '' } @$inst ),
+            command => join('', grep { defined } @$inst),
             error   => "Missing key (e.g. '$element_name:some_key') on hash element, cargo_type: $cargo_type"
         );
     }
 
     # loop requires $subaction so does not fit in the dispatch table
     if ( $action eq ':~' or $action eq ':.foreach_match' ) {
-        my @keys = $element->fetch_all_indexes;
-        my $ret  = 'ok';
-        my $pattern = $id // $f_arg;
-        $pattern =~ s!^/|/$!!g if $pattern;
-        my @loop_on = $pattern ? grep { /$pattern/ } @keys : @keys;
-        if ($logger->is_debug) {
-            my $str = $pattern ? " with regex /$pattern/" : '';
-            $logger->debug("_load_hash: looping$str on keys @loop_on");
-        }
-
-        my @saved_cmd = @$cmdref;
-        foreach my $loop_id ( @loop_on ) {
-            @$cmdref = @saved_cmd;    # restore command before loop
-            my $sub_elt = $element->fetch_with_id($loop_id);
-            $self->_log_cmd($cmd,'Running foreach_map loop on %name.',$sub_elt);
-            if ( $cargo_type =~ /node/ ) {
-                # remove possible leading or trailing quote
-                $ret = $self->_load( $sub_elt, $check, $cmdref );
-            }
-            elsif ( $cargo_type =~ /leaf/ ) {
-                $ret = $self->_load_value( $sub_elt, $check, $subaction, $value, $cmdref, $cmd );
-            }
-            else {
-                Config::Model::Exception::Load->throw(
-                    object  => $element,
-                    command => join( '', @$inst ),
-                    error   => "Hash assignment with '$action' on unexpected "
-                        . "cargo_type: $cargo_type"
-                );
-            }
-
-            $logger->debug("_load_hash: loop on id $loop_id returned $ret (left cmd: @$cmdref)");
-            if ( $ret eq 'error') { return $ret; }
-        }
-        return $ret;
+        return $self->_load_foreach_match($check, $element, $cmdref, $cmd, $inst);
     }
 
     my @f_args = grep { defined } ( ( $f_arg // $id // '' ) =~ /([^,"]+)|"([^"]+)"/g );
