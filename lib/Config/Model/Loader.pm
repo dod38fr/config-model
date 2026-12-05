@@ -430,7 +430,7 @@ sub unquote {
             }
         }
     }
-    return;
+    return @_;
 }
 
 sub _load_check_list {
