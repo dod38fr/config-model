@@ -20,7 +20,7 @@ with "Config::Model::Role::WarpMaster";
 with "Config::Model::Role::Grab";
 with "Config::Model::Role::HelpAsText";
 with "Config::Model::Role::ComputeFunction";
-with "Config::Model::Role::Utils";
+use Config::Model::Utils qw/resolve_arg_shortcut/;
 # this requires backup method from Config::Model::AnyThing
 with "Config::Model::Role::WarpSubject";
 
@@ -553,7 +553,7 @@ sub clear_layered {
 my %old_mode = ( built_in_list => 'upstream_default_list', );
 
 sub get_checked_list_as_hash ($self, @args) {
-    my %args = _resolve_arg_shortcut(\@args, 'mode');
+    my %args = resolve_arg_shortcut(\@args, 'mode');
     my $mode = $args{mode} || '';
 
     foreach my $k ( keys %old_mode ) {
@@ -726,7 +726,7 @@ sub set_checked_list_as_hash ($self, @raw_args) {
 }
 
 sub load_data ($self, @args) {
-    my %args = _resolve_arg_shortcut(\@args, 'data');
+    my %args = resolve_arg_shortcut(\@args, 'data');
 
     my $data  = $args{data};
     my $check_validity = $self->_check_check( $args{check} );

@@ -12,7 +12,8 @@ use List::MoreUtils qw/any/;
 use Mouse::Util;
 use Log::Log4perl qw(get_logger :levels);
 
-with "Config::Model::Role::Utils";
+use Config::Model::Utils qw/resolve_arg_shortcut/;
+use Config::Model::StringUtils qw/quoted_string_re split_string/;
 use feature qw/signatures postderef/;
 no warnings qw/experimental::signatures experimental::postderef/;
 
@@ -81,7 +82,7 @@ sub _split_cmd ($cmd) {
 # Now returns an object and not a value !
 
 sub grab ($self, @args) {
-    my %args = _resolve_arg_shortcut(\@args, 'steps');
+    my %args = resolve_arg_shortcut(\@args, 'steps');
     my ( $steps, $mode, $autoadd, $type, $grab_non_available, $check ) =
         ( undef, 'strict', 1, undef, 0, 'yes' );
 
@@ -110,7 +111,7 @@ sub grab ($self, @args) {
     my $huge_string = ref $steps ? join( ' ', @$steps ) : $steps;
     return $self unless $huge_string;
 
-    my @command = _split_string($huge_string);
+    my @command = split_string($huge_string);
 
     my @saved = @command;
 
@@ -347,7 +348,7 @@ sub find_selected_item ($self, $mode, $next_obj, $found, $arg) {
 }
 
 sub grab_value ($self, @args) {
-    my %args = _resolve_arg_shortcut(\@args, 'steps');
+    my %args = resolve_arg_shortcut(\@args, 'steps');
 
     my $obj = $self->grab(%args);
 

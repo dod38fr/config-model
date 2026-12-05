@@ -11,7 +11,7 @@ extends qw/Config::Model::AnyId/;
 
 with "Config::Model::Role::Grab";
 with "Config::Model::Role::ComputeFunction";
-with "Config::Model::Role::Utils";
+use Config::Model::Utils qw/resolve_arg_shortcut/;
 # this requires backup method from Config::Model::AnyThing
 with "Config::Model::Role::WarpSubject";
 
@@ -500,7 +500,7 @@ sub create_default {
 }
 
 sub load_data ($self, @args) {
-    my %args = _resolve_arg_shortcut(\@args, 'data');
+    my %args = resolve_arg_shortcut(\@args, 'data');
     my $raw_data = delete $args{data};
     my $check    = $self->_check_check( $args{check} );
 

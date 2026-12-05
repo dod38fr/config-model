@@ -26,7 +26,7 @@ with "Config::Model::Role::Grab";
 with "Config::Model::Role::HelpAsText";
 with "Config::Model::Role::ComputeFunction";
 with "Config::Model::Role::Constants";
-with "Config::Model::Role::Utils";
+use Config::Model::Utils qw/resolve_arg_shortcut/;
 
 use feature qw/signatures postderef/;
 no warnings qw/experimental::signatures experimental::postderef/;
@@ -159,7 +159,7 @@ sub BUILD ($self, $) {
 ## Create_* methods are all internal and should not be used directly
 
 sub create_element ($self, @args) {
-    my %args         = _resolve_arg_shortcut(\@args, 'name');
+    my %args         = resolve_arg_shortcut(\@args, 'name');
     my $element_name = $args{name};
     my $check        = $args{check} || 'yes';
 
@@ -414,7 +414,7 @@ sub is_accessible {
 
 # should I autovivify this element: NO
 sub has_element ($self, @args) {
-    my %args         = _resolve_arg_shortcut(\@args, 'name');
+    my %args         = resolve_arg_shortcut(\@args, 'name');
     my $name = $args{name};
     my $type = $args{type};
     my $autoadd = $args{autoadd} // 1;
@@ -601,7 +601,7 @@ sub check_property_args ($self, $method_name, %args){
 }
 
 sub fetch_element ($self, @args) {
-    my %args         = _resolve_arg_shortcut(\@args, 'name');
+    my %args         = resolve_arg_shortcut(\@args, 'name');
     my $element_name = $args{name};
 
     Config::Model::Exception::Internal->throw( error => "fetch_element: missing name" )
@@ -693,7 +693,7 @@ sub fetch_element_value ($self, @args) {
 }
 
 sub store_element_value ($self, @args) {
-    my %args         = _resolve_arg_shortcut(\@args, 'name', 'value');
+    my %args         = resolve_arg_shortcut(\@args, 'name', 'value');
 
     return $self->fetch_element(%args)->store(%args);
 }
@@ -848,7 +848,7 @@ sub is_element_defined ($self, $elt_name) {
 }
 
 sub get ($self, @args) {
-    my %args         = _resolve_arg_shortcut(\@args, 'path');
+    my %args         = resolve_arg_shortcut(\@args, 'path');
     my $path    = delete $args{path};
     my $get_obj = delete $args{get_obj} || 0;
     $path =~ s!^/!!;
@@ -876,7 +876,7 @@ sub set ($self, $path, @args) {
 sub load ($self, @args) {
     my $loader = Config::Model::Loader->new( start_node => $self );
 
-    my %args = _resolve_arg_shortcut(\@args, 'steps');
+    my %args = resolve_arg_shortcut(\@args, 'steps');
     if ( defined $args{step} || defined $args{steps}) {
         return $loader->load( %args );
     }
@@ -888,7 +888,7 @@ sub load ($self, @args) {
 }
 
 sub load_data ($self, @args) {
-    my %args         = _resolve_arg_shortcut(\@args, 'data');
+    my %args         = resolve_arg_shortcut(\@args, 'data');
 
     my $raw_perl_data = delete $args{data};
     my $check         = $self->_check_check( $args{check} );
@@ -1023,7 +1023,7 @@ sub audit ($self, @args) {
 }
 
 sub copy_from ($self, @args) {
-    my %args         = _resolve_arg_shortcut(\@args, 'from');
+    my %args         = resolve_arg_shortcut(\@args, 'from');
     my $from  = $args{from} || croak "copy_from: missing from argument";
     my $check = $args{check} || 'yes';
     $logger->debug( "node " . $self->location . " copy from " . $from->location );

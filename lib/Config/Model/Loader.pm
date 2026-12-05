@@ -9,6 +9,8 @@ use Mouse;
 use Config::Model::Exception;
 use Log::Log4perl qw(get_logger :levels);
 use Path::Tiny;
+use Config::Model::Utils qw/resolve_arg_shortcut/;
+use Config::Model::StringUtils qw/quoted_string_re split_string/;
 
 use feature qw/postderef signatures/;
 no warnings qw/experimental::postderef experimental::signatures/;
@@ -36,8 +38,6 @@ has instance => (
 sub _build_instance ($self) {
     return $self->start_node->instance;
 }
-
-with 'Config::Model::Role::Utils';
 
 my %log_dispatch = (
     name => sub { my $loc = $_[0]->location; return $loc ? $_[0]->get_type." '$loc'" : "root node"},
@@ -80,7 +80,7 @@ sub load ($self, %args) {
     # accept commands
     my $huge_string = ref $steps ? join( ' ', @$steps ) : $steps;
 
-    my @command = _split_string($huge_string);
+    my @command = split_string($huge_string);
 
     #print "command is ",join('+',@command),"\n" ;
 

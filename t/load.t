@@ -10,6 +10,8 @@ use Config::Model;
 use Config::Model::Tester::Setup qw/init_test/;
 use Test::Log::Log4perl;
 
+use Config::Model::StringUtils qw/split_string/;
+
 use strict;
 use warnings;
 use lib "t/lib";
@@ -32,41 +34,7 @@ binmode STDERR, ':encoding(UTF-8)';
 
 ok( 1, "compiled" );
 
-subtest "split command" => sub {
-    my @tests = (
-        [ qq!#"root comment " std_id:ab X=Bv -\na_string="titi and\nfoo"!, '#"root comment "', 'std_id:ab', 'X=Bv', '-', qq!a_string="titi and\nfoo"!],
-        [ q!std_id:~"/a\".*/"!, ],
-        [ q!std_id:~"a\".*"!, ],
-        [ q!a:~/b.*/.="\"a"! ],
-        [ q!a:~"b.*".="\"a"! ],
-        [ q!m:=a,"a b "! ],
-        [ q!a:=~"s/.*\".*/c/g"! ],
-        [ qq!#'root comment ' std_id:ab X=Bv -\na_string='titi and\nfoo'!, q!#'root comment '!, 'std_id:ab', 'X=Bv', '-', qq!a_string='titi and\nfoo'!],
-        [ q!std_id:~'/a\'.*/'!, ],
-        [ q!std_id:~'a\'.*'!, ],
-        [ q!a:~/b.*/.='\'a'! ],
-        [ q!a:~'b.*'.='\'a'! ],
-        [ q!m:=a,'a b '! ],
-        [ q!a:=~'s/.*\'.*/c/g'! ],
-        [ q!a_string="titi and\nfoo"!],
-        [ q!'a_string'='titi and\nfoo'!],
-        [ q!"a_string"="titi and\nfoo"!],
-        [ q!"a.string"=foo!],
-    );
-
-    foreach my $subtest (@tests) {
-        my ( $str, @command ) = @$subtest;
-        push @command, $str unless @command;
-        my @res = Config::Model::Loader::_split_string($str);
-        my $label = length $str > 20 ? substr($str,0,20).'...' : $str;
-
-        eq_or_diff( \@res, \@command, "test _split_string with '$label'" );
-    }
-
-};
-
 subtest "mega regexp" => sub {
-
     my $big_list = '"dh-autoreconf","pkg-config","debhelper-compat (= 12)","dh-autotools (> 3)"';
 
     # test mega regexp, 'x' means undef
