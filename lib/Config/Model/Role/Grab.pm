@@ -13,7 +13,7 @@ use Mouse::Util;
 use Log::Log4perl qw(get_logger :levels);
 
 use Config::Model::Utils qw/resolve_arg_shortcut/;
-use Config::Model::StringUtils qw/quoted_string_re split_string/;
+use Config::Model::StringUtils qw/quoted_string_re split_string select_re/;
 use feature qw/signatures postderef/;
 no warnings qw/experimental::signatures experimental::postderef/;
 
@@ -33,13 +33,7 @@ sub unquote (@in) {
 
 my $quoted_string = quoted_string_re();
 
-my $select_re = qr/
-                      \(
-                      \s*($quoted_string|[\w:-]+)\s+
-                      ([^\s]+)
-                      \s+($quoted_string)\s*
-                      \)
-                  /x;
+my $select_re = select_re();
 
 sub _split_cmd ($cmd) {
     $logger->trace("split on: ->$cmd<-");
