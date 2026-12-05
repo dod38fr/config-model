@@ -6,11 +6,13 @@ use warnings;
 use 5.10.1;
 use Mouse;
 
+use lib 'lib';
+
 use Config::Model::Exception;
 use Log::Log4perl qw(get_logger :levels);
 use Path::Tiny;
 use Config::Model::Utils qw/resolve_arg_shortcut/;
-use Config::Model::StringUtils qw/quoted_string_re split_string/;
+use Config::Model::StringUtils qw/quoted_string_re split_string select_re/;
 
 use feature qw/postderef signatures/;
 no warnings qw/experimental::postderef experimental::signatures/;
@@ -34,6 +36,9 @@ has instance => (
     weak_ref => 1,
     lazy_build => 1,
 );
+
+my $select_re = select_re();
+my $quoted_string = quoted_string_re();
 
 sub _build_instance ($self) {
     return $self->start_node->instance;
@@ -489,6 +494,9 @@ sub _load_check_list {
             ':.insert_before' => \&_insert_before,
             ':.ensure'        => \&_ensure_list_value,
         },
+        list_node => {
+            ":.select" => \&_select_node_list,
+        },
         'list_*' => {
             ':.sort'          => sub { $_[1]->sort;  return 'ok';},
             ':.copy'          => sub { $_[1]->copy( $_[5], $_[6] ); return 'ok'; },
@@ -574,6 +582,71 @@ sub _ensure_list_value {
 
     return 'ok';
 }
+
+# run relevant commands from cmd_ref on all nodes of the list where
+# $test_cb returns true
+sub _run_cmd_on_node_list ($self, $test_cb, $element, $check, $inst, $cmdref) {
+    $logger->trace("called with cmd '@$cmdref'");
+    my $ret  = 'ok';
+
+    my @cmd_copy;
+    foreach my $candidate ($element->fetch_all() ) {
+        next unless $test_cb->($candidate);
+
+        @cmd_copy = $cmdref->@*;
+        $logger->trace("select found node " . $candidate->location,
+                   " cmd '@$cmdref'");
+        # $candidate is always a node, this is checked before calling this function.
+        # _load consumes cmd until the next '-' or '!'
+        $ret = $self->_load( $candidate, $check, \@cmd_copy );
+
+        $logger->debug("_load on candidate returned $ret (left cmd: @cmd_copy)");
+        if ( $ret eq 'error') { return $ret; }
+    }
+
+    # set consumed commands
+    $cmdref->@* = @cmd_copy;
+    return $ret;
+}
+
+sub _select_node_list ($self, $element, $check, $inst, $cmdref, @values) {
+    $logger->trace("called with values '@values', cmd '@$cmdref'");
+
+    if (@values != 1) {
+        Config::Model::Exception::User->throw(
+            message => "select: expects exactly one argument, got "
+                . scalar(@values) . ": '" . join("', '", @values) . "'"
+        );
+    }
+
+    my $arg = $values[0];
+    my ($path, $op, $value) = $arg =~ /\A\s*$select_re\s*\z/;
+
+    unless ( defined $path and defined $op and defined $value ) {
+        Config::Model::Exception::User->throw(
+            message => "select: invalid expression '$arg'. "
+                . q!Expected 'path eq "value"'!
+        );
+    }
+
+    if ($op ne 'eq') {
+        Config::Model::Exception::User->throw(
+            message => "Cannot use operator '$op' on select command '$arg'. "
+            . "Only 'eq' operator is supported."
+        );
+    }
+
+    $logger->trace("select: path '$path', op '$op', arg '$value'");
+    unquote($value);
+
+    my $test_cb = sub ($candidate) {
+        my $candidate_value = $candidate->grab_value($path) // '';
+        return $candidate_value eq $value;
+    };
+
+    return $self->_run_cmd_on_node_list($test_cb, $element, $check, $inst, $cmdref);
+}
+
 sub _remove_by_id {
     my ( $self, $element, $check, $inst, $cmdref, $id ) = @_;
     $logger->debug("_remove_by_id: removing id '$id'");
@@ -1429,6 +1502,33 @@ command specified below, e.g C</a_string="foo bar">
 Go down using C<xxx> element and id C<yy> (For C<hash> or C<list>
 element with C<node> cargo_type). Literal C<\n> are replaced by
 real C<\n> (LF in Unix).
+
+=item xxx:.select(yy op zz)
+
+B<Only for list of nodes.> Go down using the C<xxx> list and select
+nodes where the value at path C<yy> matches C<zz>. The path C<yy> is
+evaluated in each candidate node with
+L<Config::Model::Role::Grab/grab_value>, so it may contain several
+steps (e.g. C<Files:0>). C<yy> and C<zz> may be single- or
+double-quoted. Quotes are required if the path or value contains
+spaces.
+
+Only the C<eq> operator is supported. Using another operator raises an
+exception.
+
+The select expression must be a single argument. A comma-separated
+list of arguments raises an exception.
+
+The remaining load instructions are applied to the selected node. For
+instance:
+
+  olist2:.select(aa2 eq 'zv1') ab2=n1bv1 ac2=n1cv1
+
+sets C<ab2> and C<ac2> to all C<olist2> nodes whose C<aa2> value is
+C<zv1>.
+
+If no node matches, the C<select> action does nothing and the remaining
+instructions are applied to the current node.
 
 =item xxx:.foreach_match(yy) or xxx:~yy
 

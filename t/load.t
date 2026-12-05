@@ -618,7 +618,7 @@ subtest "test sort and insort on ordered hash" => sub {
 
 subtest "test sort on list of nodes" => sub {
     # sort should reverse the nodes
-    $root->load('olist2:0 aa2=zv1 ab2=bv1 - olist2:1 aa2=xv1 ab2=cv2');
+    $root->load('olist:.clear olist2:0 aa2=zv1 ab2=bv1 - olist2:1 aa2=xv1 ab2=cv2');
     # should according to SubSlave2 gist
     $root->load('olist2:.sort');
 
@@ -638,6 +638,64 @@ subtest "test sort on list of nodes" => sub {
         }
         $idx++;
     }
+};
+
+subtest "test .select on list of nodes" => sub {
+    $root->load('olist:.clear olist2:0 aa2=zv1 ab2=bv1 - olist2:1 aa2=xv2 ab2=cv2');
+    ok(1, "test init done");
+
+    $root->load(q!olist2:.select(aa2 eq 'zv1') ab2=n1bv1 ac2=n1cv1!);
+    is($root->grab_value('olist2:0 ab2'), 'n1bv1', "check first selected value");
+    is($root->grab_value('olist2:0 ac2'), 'n1cv1', "check 2nd selected value");
+
+    # cascade select
+    $root->load(  q!olist2:.select(aa2 eq 'zv1') ab2=n2bv1 ac2=n2cv1 - !
+                . q!olist2:.select(aa2 eq 'xv2') ab2=n2bv2 ac2=n2cv2!);
+    is($root->grab_value('olist2:0 ab2'), 'n2bv1', "check first selected value");
+    is($root->grab_value('olist2:0 ac2'), 'n2cv1', "check 2nd selected value");
+    is($root->grab_value('olist2:1 ab2'), 'n2bv2', "check 3rd selected value");
+    is($root->grab_value('olist2:1 ac2'), 'n2cv2', "check 4th selected value");
+
+    # double-quoted expression must be accepted
+    $root->load(q!olist2:.select(aa2 eq "xv2") ab2=dq-bv2 ac2=dq-cv2!);
+    is($root->grab_value('olist2:1 ab2'), 'dq-bv2', "check value selected with double quotes");
+    is($root->grab_value('olist2:1 ac2'), 'dq-cv2', "check 2nd value selected with double quotes");
+
+    ok(
+        $root->load(q!olist2:.select(aa2 eq 'zv1') ab2=single-arg!),
+        "select with a single argument is accepted"
+    );
+    is($root->grab_value('olist2:0 ab2'), 'single-arg', "check selected value");
+};
+
+subtest "test .select() with multiple matches" => sub {
+    $root->load('olist:.clear olist2:0 aa2=zv ab2=bv1 - olist2:1 aa2=zv ab2=cv2');
+    ok(1, "test init done");
+
+    $root->load(q!olist2:.select(aa2 eq 'zv') ab2=yyy - olist2:2 aa2=xv ab2=cv3!);
+    ok(1, "load done");
+    is($root->grab_value('olist2:0 ab2'), 'yyy', "check first selected value");
+    is($root->grab_value('olist2:1 ab2'), 'yyy', "check 2nd selected value");
+    is($root->grab_value('olist2:2 ab2'), 'cv3', "check not selected value");
+};
+
+subtest "test .select() with no matches -> no-op" => sub {
+    $root->load('olist:.clear olist2:0 aa2=zv ab2=bv1 - olist2:1 aa2=zv ab2=cv2');
+    ok(1, "test init done");
+
+    $root->load(q!olist2:.select(aa2 eq 'nope') ab2=yyy - olist2:2 aa2=xv ab2=cv3!);
+    ok(1, "load done");
+    is($root->grab_value('olist2:0 ab2'), 'bv1', "check first value");
+    is($root->grab_value('olist2:1 ab2'), 'cv2', "check 2nd  value");
+    is($root->grab_value('olist2:2 ab2'), 'cv3', "check 3rd modified value");
+};
+
+subtest "test .select failure with more than one argument" => sub {
+    throws_ok {
+        $root->load(q!olist2:.select(aa2 eq 'zv1','extra') ab2=foo!);
+    }
+    qr/select: expects exactly one argument, got 2/,
+        "select with two arguments is rejected";
 };
 
 subtest "test list.ensure" => sub {
