@@ -1038,7 +1038,11 @@ sub _load_hash ($self, $node, $check, $inst, $cmdref, $cmd) {
         return $self->_load_foreach_match($check, $element, $cmdref, $cmd, $inst);
     }
 
-    my @f_args = grep { defined } ( ( $f_arg // $id // '' ) =~ /([^,"]+)|"([^"]+)"/g );
+    my $f_in = $f_arg // $id // '';
+    my @f_args = map {unquote($_) } grep { defined } (
+        $f_in =~  /( (?: $quoted_string | [^,"'] )+ ) (?: , | \z )/gx
+    );
+    $logger->trace("_load_hash: '$f_in' split to f_args @f_args");
 
     if ( my $dispatch = $self->_get_dispatch($element, hash => $cargo_type, $action, $cmd, @f_args)) {
         return $dispatch->( $self, $element, $check, $inst, $cmdref, @f_args );

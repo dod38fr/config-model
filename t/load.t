@@ -613,6 +613,12 @@ subtest "test sort and insort on ordered hash" => sub {
     # test insort on ordered hash
     $root->load('ordered_hash:.insort(d,"dv")') ;
     eq_or_diff( [$oh->fetch_all_indexes()],[qw/a b d/], "check sorted keys after insort") ;
+    is($oh->fetch_with_id('d')->fetch,"dv", "check insorted value");
+
+    # test insort on ordered hash with single quote
+    $root->load(q!ordered_hash:.insort(b2,'b2v')!) ;
+    eq_or_diff( [$oh->fetch_all_indexes()],[qw/a b b2 d/], "check sorted keys after insort") ;
+    is($oh->fetch_with_id('b2')->fetch,"b2v", "check insorted value");
 
     # test insort on ordered hash of node
     my $ohon = $root->fetch_element('ordered_hash_of_node');
