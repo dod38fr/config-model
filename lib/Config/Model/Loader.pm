@@ -1242,7 +1242,7 @@ known as C<id> items)
 
 =item *
 
-leaf operation: select, modify or delecte leaf value
+leaf operation: select, modify or delete leaf value
 
 =item *
 
