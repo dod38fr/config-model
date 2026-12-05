@@ -596,6 +596,10 @@ subtest "test sort and insort on list" => sub {
     $root->load( qq!lista:.insort("$tricky")! );
     eq_or_diff( [ $lista->fetch_all_values ], [ sort( @set1, @set2, $tricky ) ], "check insort result" );
 
+    # test insort with a tricky value and single quote
+    my $tricky2 = q!libmodule-build-perl (>= 0.3-2)!;
+    $root->load( qq!lista:.insort('$tricky2')! );
+    eq_or_diff( [ $lista->fetch_all_values ], [ sort( @set1, @set2, $tricky, $tricky2 ) ], "check insort result" );
 };
 
 subtest "test sort and insort on ordered hash" => sub {

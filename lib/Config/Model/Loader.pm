@@ -738,7 +738,11 @@ sub _load_list {
 
     my $element = $node->fetch_element( name => $element_name, check => $check );
 
-    my @f_args = grep { defined } ( ( $f_arg // $id // '' ) =~ /([^,"]+)|"([^"]+)"/g );
+    my $f_in = $f_arg // $id // '';
+    my @f_args = map {unquote($_) } grep { defined } (
+        $f_in =~  /( (?: $quoted_string | [^,"'] )+ ) (?: , | \z )/gx
+    );
+    $logger->trace("_load_list: '$f_in' split to f_args @f_args");
 
     my $elt_type   = $node->element_type($element_name);
     my $cargo_type = $element->cargo_type;
