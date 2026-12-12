@@ -620,6 +620,11 @@ sub _select_node_list ($self, $element, $check, $inst, $cmdref, @values) {
     }
 
     my $arg = $values[0];
+
+    if ($arg eq 'true' or $arg eq '1') {
+        return $self->_run_cmd_on_node_list(sub{return 1;},$element, $check, $inst, $cmdref);
+    }
+
     my ($path, $op, $value) = $arg =~ /\A\s*$select_re\s*\z/;
 
     unless ( defined $path and defined $op and defined $value ) {
@@ -1537,6 +1542,18 @@ C<zv1>.
 
 If no node matches, the C<select> action does nothing and the remaining
 instructions are applied to the current node.
+
+=item xxx:.select(true)
+
+B<Only for list of nodes.> Go down using the C<xxx> list and select
+all nodes.
+
+The remaining load instructions are applied to all nodes. For
+instance:
+
+  olist2:.select(true) ab2=n1bv1 ac2=n1cv1
+
+sets C<ab2> and C<ac2> to all nodes contained in C<olist:2>
 
 =item xxx:.foreach_match(yy) or xxx:~yy
 

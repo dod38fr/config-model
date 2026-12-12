@@ -16,7 +16,7 @@ use strict;
 use warnings;
 use lib "t/lib";
 use utf8;
-
+use v5.20;
 
 Test::Log::Log4perl->ignore_priority("info");
 
@@ -698,6 +698,16 @@ subtest "test .select() with no matches -> no-op" => sub {
     is($root->grab_value('olist2:0 ab2'), 'bv1', "check first value");
     is($root->grab_value('olist2:1 ab2'), 'cv2', "check 2nd  value");
     is($root->grab_value('olist2:2 ab2'), 'cv3', "check 3rd modified value");
+};
+
+subtest "test .select(true) on list of nodes" => sub {
+    $root->load('olist:.clear olist2:0 aa2=zv1 ab2=bv1 - olist2:1 aa2=xv2 ab2=cv2');
+    ok(1, "test init done");
+    # always select
+    $root->load(q!olist2:.select(true) aa2=true_v1!);
+    ok(1, "load done");
+    is($root->grab_value('olist2:0 aa2'), 'true_v1', "check value set with select(true)");
+    is($root->grab_value('olist2:1 aa2'), 'true_v1', "check value set with select(true)");
 };
 
 subtest "test .select failure with more than one argument" => sub {
