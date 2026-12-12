@@ -323,8 +323,10 @@ sub find_selected_item ($self, $mode, $next_obj, $found, $arg) {
     $logger->trace("select: path '$path', op '$op', arg '$qvalue'");
     my ($value) = unquote($qvalue);
 
+    my @seen;
     foreach my $candidate ($next_obj->fetch_all() ) {
-        if ($candidate->grab_value($path) eq $value) {
+        push @seen, $candidate->grab_value($path);
+        if ($seen[-1] eq $value) {
             $logger->trace("select$arg returns node " . $candidate->location);
             $next_obj = $candidate;
             push $found->@*, $next_obj;
@@ -333,7 +335,7 @@ sub find_selected_item ($self, $mode, $next_obj, $found, $arg) {
     }
 
     my $msg = "could not find item from '". $next_obj->name
-        . "' with .select($path $op $qvalue)";
+        . "' with .select($path $op $qvalue) among '". join("', '",@seen). "'";
     $logger->debug($msg);
 
     return if $mode eq 'loose';
