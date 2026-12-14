@@ -474,6 +474,34 @@ subtest "test loop mode" => sub {
     is( $root->grab_value('std_id:"a b" DX'), 'Av', "check out of loop left alone" );
 };
 
+subtest "test not matching loop" => sub {
+    $root->load('std_id:~/^does_not_match$/ DX=Bv - int_v=10');
+    is( $root->grab_value('int_v'), 10, "check assign after not matching loop" );
+
+    # _skip_load on a hash of nodes: the loop body instructions are
+    # consumed but not applied. The instruction after '-' must be
+    # applied to the node containing the looped element.
+    $root->load('ordered_hash_of_node:aaa aa2="aaa val"');
+    $root->load('ordered_hash_of_node:~/^does_not_match$/ aa2="skipped val" Z="skipped Z" - int_v=11');
+    is( $root->grab_value('int_v'), 11, "check assign after not matching loop on hash of nodes" );
+    eq_or_diff(
+        [ $root->grab('ordered_hash_of_node')->fetch_all_indexes ],
+        ['aaa'],
+        "check not matching loop did not add a node to hash of nodes"
+    );
+    is( $root->grab_value('ordered_hash_of_node:aaa aa2'),
+        'aaa val', "check not matching loop left existing node alone" );
+
+    # same without a '-' instruction: all following instructions belong
+    # to the loop body and must not be applied
+    $root->load('ordered_hash_of_node:~/^does_not_match$/ aa2="skipped val" int_v=12');
+    is( $root->grab_value('int_v'), 11, "check following instruction consumed when loop body has no '-'" );
+    is( $root->grab_value('ordered_hash_of_node:aaa aa2'),
+        'aaa val', "check not matching loop without '-' left existing node alone" );
+
+    $root->load('ordered_hash_of_node:.clear');
+};
+
 subtest "test annotation setting" => sub {
     my @anno_test = ( 'std_id', 'std_id:ab', 'lista', 'lista:0', );
     foreach my $path (@anno_test) {

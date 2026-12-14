@@ -761,6 +761,29 @@ sub _load_foreach_match ($self, $check, $element, $cmdref, $cmd, $inst) {
         $logger->debug("_load_hash: looping$str on keys @loop_on");
     }
 
+    unless (@loop_on) {
+        # No id matches the regexp. The commands that belong to the loop
+        # body must nevertheless be consumed, otherwise they would be
+        # applied to the node containing the looped element (and likely
+        # raise an unknown element error).
+        # The type of each element addressed by these commands is read
+        # from the model held by the parent node (or from the cargo
+        # information of the looped element).
+        $logger->debug("_load_hash: no match, consuming loop instructions");
+        return 'ok' unless $cargo_type =~ /node/;
+
+        my $parent = $element->parent;
+        my $cargo_info = $parent->element_model($element_name)->{cargo} // die "missing cargo info";
+
+        my $sub_model = $self->_node_model_from_info($cargo_info);
+        # when the node class cannot be determined, fall back to the
+        # former behavior and consume nothing
+        if (defined $sub_model) {
+            return $self->_skip_load( $sub_model, $cmdref );
+        }
+        return 'ok';
+    }
+
     my @saved_cmd = @$cmdref;
     foreach my $loop_id ( @loop_on ) {
         @$cmdref = @saved_cmd;    # restore command before loop
@@ -786,6 +809,129 @@ sub _load_foreach_match ($self, $check, $element, $cmdref, $cmd, $inst) {
         if ( $ret eq 'error') { return $ret; }
     }
     return $ret;
+}
+
+# Return the model of the node described by an element (or cargo)
+# information hash. May return undef if the class is not known.
+sub _node_model_from_info ($self, $info) {
+    my $class_name = $info->{config_class_name};
+    $class_name = $class_name->[0] if ref $class_name eq 'ARRAY';
+    return unless defined $class_name;
+    return $self->instance->config_model->model($class_name);
+}
+
+sub _model_has_element ($self, $model, $element_name) {
+    return ref($model) eq 'HASH'
+        ? exists $model->{element}{$element_name}
+        : defined $model->element_model($element_name);
+}
+
+sub _model_element_info ($self, $model, $element_name) {
+    return ref($model) eq 'HASH'
+        ? $model->{element}{$element_name}
+        : $model->element_model($element_name);
+}
+
+# Consume commands without applying them. This is used when a foreach
+# loop does not match any element so that the commands that follow the
+# loop are applied to the right node.
+#
+# $model is the model of the node where the commands are supposed to be
+# applied. It may be a raw config class model hash (e.g. the model
+# contained by a parent node) or a Config::Model::Node object.
+#
+# Return:
+# - 'up' when a '-' instruction was consumed (i.e. the loop body ends)
+# - 'root' when a '!' instruction was consumed
+# - 'done' when there is no command left
+sub _skip_load ($self, $model, $cmdref) {
+    while ( defined( my $cmd = shift @$cmdref ) ) {
+        next if $cmd =~ /^\s*$/;
+
+        # same behavior as _load: '!' goes to root, '-' goes one node up
+        return 'root' if $cmd eq '!';
+        return 'up'   if $cmd eq '-';
+
+        if ( $cmd =~ m!^/([\w-]+)! ) {
+            my $search = $1;
+            if ( $self->_model_has_element( $model, $search ) ) {
+                $cmd =~ s!^/!!;
+            }
+            else {
+                unshift @$cmdref, $cmd;
+                return 'up';
+            }
+        }
+
+        my ( $element_name, $action, $f_arg, $id, $subaction, $value, $note )
+            = _split_cmd($cmd);
+
+        unquote($element_name);
+
+        # annotation only command
+        next if not defined $element_name and defined $note;
+
+        unless ( defined $element_name ) {
+            Config::Model::Exception::Load->throw(
+                command => $cmd,
+                error   => 'Syntax error: cannot find element in command'
+            );
+        }
+
+        my $element_info = $self->_model_element_info( $model, $element_name );
+        unless ( defined $element_info ) {
+            # The command is part of the loop body, so it is consumed
+            # even if the element is unknown: a non-matching loop does
+            # not execute anything.
+            $logger->trace("_skip_load: skipping command on unknown element '$element_name'");
+            next;
+        }
+
+        # annotation on an element: nothing else to consume
+        next if defined $note and not defined $action and not defined $subaction;
+
+        my $element_type = $element_info->{type} // '';
+        my $node_info;    # model information of a node addressed by the command
+        my $go_down = 0;
+
+        if ( $element_type eq 'node' or $element_type eq 'warped_node' ) {
+            $node_info = $element_info;
+            $go_down   = 1;
+        }
+        elsif ( $element_type eq 'hash' or $element_type eq 'list' or $element_type eq 'check_list' ) {
+            my $cargo      = $element_info->{cargo} // {};
+            my $cargo_type = $cargo->{type} // 'leaf';
+
+            if ( $cargo_type eq 'node' or $cargo_type eq 'warped_node' ) {
+                $node_info = $cargo;
+                # A ':' action with an id goes down into a node. A
+                # foreach loop also applies the following commands on
+                # the cargo nodes.
+                $go_down = ( defined $action and $action eq ':' and defined $id )
+                    || ( defined $action
+                      and ( $action eq ':~' or $action eq ':.foreach_match' ) );
+            }
+        }
+        else {
+            # leaf: the whole command is consumed by the leaf loader
+            next;
+        }
+
+        next unless $go_down;
+
+        my $sub_model = $self->_node_model_from_info($node_info);
+        # cannot determine the node class: consume the command only
+        next unless defined $sub_model;
+
+        $logger->trace("_skip_load: consuming commands in sub-node model");
+        my $ret = $self->_skip_load( $sub_model, $cmdref );
+        return $ret if $ret eq 'root' or $ret eq 'error';
+        return 'done' if $ret eq 'done';
+        # $ret eq 'up' means a '-' was consumed: go on with the commands
+        # at the current level
+    }
+
+    return 'done';
 }
 
 sub _load_hash ($self, $node, $check, $inst, $cmdref, $cmd) {
@@ -1312,6 +1458,12 @@ In the examples below only C<DX=BV> is executed by the loop:
 
 The loop is done on all elements of the hash when no value is passed
 after "C<:~>" (mnemonic: an empty regexp matches any value).
+
+If no element matches the regexp, the loop does nothing, but the
+instructions belonging to the loop body are still consumed. Hence the
+instructions following a C<-> or a C<!> are applied normally:
+
+ std_id:~/^does_not_match$/ DX=Bv - int_v=9
 
 =item xxx:.rm(yy) or xxx:-yy
 
