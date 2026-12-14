@@ -590,9 +590,11 @@ sub _run_cmd_on_node_list ($self, $test_cb, $element, $check, $inst, $cmdref) {
     my $ret  = 'ok';
 
     my @cmd_copy;
+    my $matched = 0;
     foreach my $candidate ($element->fetch_all() ) {
         next unless $test_cb->($candidate);
 
+        $matched = 1;
         @cmd_copy = $cmdref->@*;
         $logger->trace("select found node " . $candidate->location,
                    " cmd '@$cmdref'");
@@ -602,6 +604,23 @@ sub _run_cmd_on_node_list ($self, $test_cb, $element, $check, $inst, $cmdref) {
 
         $logger->debug("_load on candidate returned $ret (left cmd: @cmd_copy)");
         if ( $ret eq 'error') { return $ret; }
+    }
+
+    unless ($matched) {
+        # No node matches. The commands that belong to the select body
+        # must nevertheless be consumed, otherwise they would be
+        # applied to the node containing the list (and likely raise an
+        # unknown element error).
+        $logger->debug("select: no match, consuming select instructions");
+        return 'ok' unless $element->cargo_type =~ /node/;
+
+        my $cargo_info = $element->parent->element_model($element->element_name)->{cargo}
+            // die "missing cargo info";
+        my $sub_model = $self->_node_model_from_info($cargo_info);
+        # when the node class cannot be determined, fall back to the
+        # former behavior and consume nothing
+        return $self->_skip_load( $sub_model, $cmdref ) if defined $sub_model;
+        return 'ok';
     }
 
     # set consumed commands
@@ -1540,8 +1559,11 @@ instance:
 sets C<ab2> and C<ac2> to all C<olist2> nodes whose C<aa2> value is
 C<zv1>.
 
-If no node matches, the C<select> action does nothing and the remaining
-instructions are applied to the current node.
+If no node matches, the C<select> action does nothing, but the
+instructions belonging to the select body are still consumed. Hence the
+instructions following a C<-> or a C<!> are applied normally:
+
+  olist2:.select(aa2 eq 'nomatch') ab2=n1bv1 - olist2:2 aa2=xv ab2=cv3
 
 =item xxx:.select(true)
 

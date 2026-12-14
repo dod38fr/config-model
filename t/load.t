@@ -698,6 +698,10 @@ subtest "test .select() with no matches -> no-op" => sub {
     is($root->grab_value('olist2:0 ab2'), 'bv1', "check first value");
     is($root->grab_value('olist2:1 ab2'), 'cv2', "check 2nd  value");
     is($root->grab_value('olist2:2 ab2'), 'cv3', "check 3rd modified value");
+
+    # without '-', the rest of the command is consumed by the select body
+    $root->load(q!olist2:.select(aa2 eq 'nope') ab2=yyy olist2:3 aa2=xv ab2=cv3!);
+    ok( ! $root->grab('olist2')->exists(3), "check no instruction applied when select body has no '-'" );
 };
 
 subtest "test .select(true) on list of nodes" => sub {
@@ -708,6 +712,10 @@ subtest "test .select(true) on list of nodes" => sub {
     ok(1, "load done");
     is($root->grab_value('olist2:0 aa2'), 'true_v1', "check value set with select(true)");
     is($root->grab_value('olist2:1 aa2'), 'true_v1', "check value set with select(true)");
+
+    # select(true) on an empty list also consumes the select body
+    $root->load(q!olist2:.clear olist2:.select(true) aa2=not_applied - olist2:0 aa2=xv ab2=cv2!);
+    is($root->grab_value('olist2:0 aa2'), 'xv', "check select(true) on empty list consumes body");
 };
 
 subtest "test .select failure with more than one argument" => sub {
