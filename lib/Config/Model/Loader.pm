@@ -496,6 +496,7 @@ sub _load_check_list {
         },
         list_node => {
             ":.select" => \&_select_node_list,
+            ":.remove_when" => \&_remove_when_on_node_list,
         },
         'list_*' => {
             ':.sort'          => sub { $_[1]->sort;  return 'ok';},
@@ -669,6 +670,53 @@ sub _select_node_list ($self, $element, $check, $inst, $cmdref, @values) {
     };
 
     return $self->_run_cmd_on_node_list($test_cb, $element, $check, $inst, $cmdref);
+}
+
+sub _remove_when_on_node_list ($self, $element, $check, $inst, $cmdref, @values) {
+    $logger->trace("called with values '@values', cmd '@$cmdref'");
+
+    if (@values != 1) {
+        Config::Model::Exception::User->throw(
+            message => "remove_when: expects exactly one argument, got "
+                . scalar(@values) . ": '" . join("', '", @values) . "'"
+        );
+    }
+
+    my $arg = $values[0];
+
+    my ($path, $op, $value) = $arg =~ /\A\s*$select_re\s*\z/;
+
+    unless ( defined $path and defined $op and defined $value ) {
+        Config::Model::Exception::User->throw(
+            message => "remove_when: invalid expression '$arg'. "
+                . q!Expected 'path eq "value"'!
+        );
+    }
+
+    if ($op ne 'eq') {
+        Config::Model::Exception::User->throw(
+            message => "Cannot use operator '$op' on remove_when command '$arg'. "
+            . "Only 'eq' operator is supported."
+        );
+    }
+
+    $logger->trace("path '$path', op '$op', arg '$value'");
+    unquote($value);
+
+    my @to_remove;
+    foreach my $candidate ($element->fetch_all() ) {
+        my $candidate_value = $candidate->grab_value($path) // '';
+        next unless $candidate_value eq $value;
+
+        $logger->trace("remove_when appled on node " . $candidate->location);
+        push @to_remove, $candidate->index_value;
+    }
+
+    foreach my $idx (reverse @to_remove) {
+        $element->remove($idx);
+    }
+
+        return 'ok';
 }
 
 sub _remove_by_id {
@@ -1576,6 +1624,31 @@ instance:
   olist2:.select(true) ab2=n1bv1 ac2=n1cv1
 
 sets C<ab2> and C<ac2> to all nodes contained in C<olist:2>
+
+=item xxx:.remove_when(yy eq zz)
+
+B<Only for list of nodes.> Remove the nodes contained in the C<xxx>
+list where the value at path C<yy> is C<zz>. The path C<yy> is
+evaluated in each candidate node with
+L<Config::Model::Role::Grab/grab_value>, so it may contain several
+steps (e.g. C<Files:0>). C<yy> and C<zz> may be single- or
+double-quoted. Quotes are required if the path or value contains
+spaces.
+
+Only the C<eq> operator is supported. Using another operator raises an
+exception.
+
+The remove expression must be a single argument. A comma-separated
+list of arguments raises an exception.
+
+For instance:
+
+  olist2:.remove_when(aa2 eq 'zv1')
+
+removes all C<olist2> nodes whose C<aa2> value is C<zv1>.
+
+This command does not go down in the tree (since the nodes are just
+deleted). I.e. a C<-> is generally not needed afterwards.
 
 =item xxx:.foreach_match(yy) or xxx:~yy
 

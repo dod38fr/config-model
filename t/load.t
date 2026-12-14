@@ -651,7 +651,7 @@ subtest "test sort on list of nodes" => sub {
 };
 
 subtest "test .select on list of nodes" => sub {
-    $root->load('olist:.clear olist2:0 aa2=zv1 ab2=bv1 - olist2:1 aa2=xv2 ab2=cv2');
+    $root->load('olist2:.clear olist2:0 aa2=zv1 ab2=bv1 - olist2:1 aa2=xv2 ab2=cv2');
     ok(1, "test init done");
 
     $root->load(q!olist2:.select(aa2 eq 'zv1') ab2=n1bv1 ac2=n1cv1!);
@@ -679,7 +679,7 @@ subtest "test .select on list of nodes" => sub {
 };
 
 subtest "test .select() with multiple matches" => sub {
-    $root->load('olist:.clear olist2:0 aa2=zv ab2=bv1 - olist2:1 aa2=zv ab2=cv2');
+    $root->load('olist2:.clear olist2:0 aa2=zv ab2=bv1 - olist2:1 aa2=zv ab2=cv2');
     ok(1, "test init done");
 
     $root->load(q!olist2:.select(aa2 eq 'zv') ab2=yyy - olist2:2 aa2=xv ab2=cv3!);
@@ -690,7 +690,7 @@ subtest "test .select() with multiple matches" => sub {
 };
 
 subtest "test .select() with no matches -> no-op" => sub {
-    $root->load('olist:.clear olist2:0 aa2=zv ab2=bv1 - olist2:1 aa2=zv ab2=cv2');
+    $root->load('olist2:.clear olist2:0 aa2=zv ab2=bv1 - olist2:1 aa2=zv ab2=cv2');
     ok(1, "test init done");
 
     $root->load(q!olist2:.select(aa2 eq 'nope') ab2=yyy - olist2:2 aa2=xv ab2=cv3!);
@@ -705,7 +705,7 @@ subtest "test .select() with no matches -> no-op" => sub {
 };
 
 subtest "test .select(true) on list of nodes" => sub {
-    $root->load('olist:.clear olist2:0 aa2=zv1 ab2=bv1 - olist2:1 aa2=xv2 ab2=cv2');
+    $root->load('olist2:.clear olist2:0 aa2=zv1 ab2=bv1 - olist2:1 aa2=xv2 ab2=cv2');
     ok(1, "test init done");
     # always select
     $root->load(q!olist2:.select(true) aa2=true_v1!);
@@ -724,6 +724,19 @@ subtest "test .select failure with more than one argument" => sub {
     }
     qr/select: expects exactly one argument, got 2/,
         "select with two arguments is rejected";
+};
+
+subtest "test .remove_when() with multiple matches" => sub {
+    $root->load('olist2:.clear olist2:0 aa2=zv ab2=bv1 - olist2:1 aa2=zv ab2=cv2 - '
+            .'olist2:2 aa2=nozv ab2=cv3');
+    ok(1, "test init done");
+
+    $root->load(q/olist2:.remove_when(aa2 eq 'zv') ! olist2:1 aa2=xv ab2=cv4/);
+
+    ok(1, "load done");
+    is($root->fetch_element('olist2')->fetch_size, 2, "check list size after remove_when");
+    is($root->grab_value('olist2:0 aa2'), 'nozv', "check value preserved by remove_when");
+    is($root->grab_value('olist2:1 aa2'), 'xv', "check value added after remove_when");
 };
 
 subtest "test list.ensure" => sub {
