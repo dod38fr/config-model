@@ -650,26 +650,78 @@ sub _select_node_list ($self, $element, $check, $inst, $cmdref, @values) {
     unless ( defined $path and defined $op and defined $value ) {
         Config::Model::Exception::User->throw(
             message => "select: invalid expression '$arg'. "
-                . q!Expected 'path eq "value"'!
-        );
-    }
-
-    if ($op ne 'eq') {
-        Config::Model::Exception::User->throw(
-            message => "Cannot use operator '$op' on select command '$arg'. "
-            . "Only 'eq' operator is supported."
+                . q!Expected 'path eq "value"' or 'element any_match "regexp"'!
         );
     }
 
     $logger->trace("select: path '$path', op '$op', arg '$value'");
     unquote($value);
 
-    my $test_cb = sub ($candidate) {
-        my $candidate_value = $candidate->grab_value($path) // '';
-        return $candidate_value eq $value;
-    };
+    my $test_cb;
+
+    if ($op eq 'eq') {
+        $test_cb = sub ($candidate) {
+            my $candidate_value = $candidate->grab_value($path) // '';
+            return $candidate_value eq $value;
+        };
+    }
+    elsif ($op eq 'any_match') {
+        $test_cb = $self->_build_any_match_test_cb($element, $path, $op, $value, $arg);
+    }
+    else {
+        Config::Model::Exception::User->throw(
+            message => "Cannot use operator '$op' on select command '$arg'. "
+                . "Only 'eq' and 'any_match' operators are supported."
+        );
+    }
 
     return $self->_run_cmd_on_node_list($test_cb, $element, $check, $inst, $cmdref);
+}
+
+# Build the test callback used by the 'any_match' operator of
+# .select(). $path must be the name of an element of the candidate
+# nodes which is a list of leaves.
+sub _build_any_match_test_cb ($self, $element, $path, $op, $value, $arg) {
+    # cannot use get_type on $element list as it may be empty.
+    my $cargo_info = $element->parent->element_model($element->element_name)->{cargo}
+        // die "missing cargo info";
+    my $node_model = $self->_node_model_from_info($cargo_info);
+    my $element_info = defined $node_model
+        ? $self->_model_element_info($node_model, $path)
+        : undef;
+
+    unless ( defined $element_info ) {
+        Config::Model::Exception::User->throw(
+            message => "Cannot use operator '$op' on select command '$arg': "
+                . "element '$path' not found in node model"
+        );
+    }
+
+    my $element_type = $element_info->{type} // '';
+    my $cargo_type   = $element_info->{cargo}{type} // '';
+    unless ( $element_type eq 'list' and $cargo_type eq 'leaf' ) {
+        Config::Model::Exception::User->throw(
+            message => "Cannot use operator '$op' on select command '$arg': "
+                . "element '$path' must be a list of leaves "
+                . "(got type '$element_type', cargo_type '$cargo_type')"
+        );
+    }
+
+    my $regexp = eval { qr/$value/ };
+    if ($@) {
+        Config::Model::Exception::User->throw(
+            message => "Invalid regular expression '$value' "
+                . "in select command '$arg': $@"
+        );
+    }
+
+    return sub ($candidate) {
+        my $list_element = $candidate->fetch_element($path);
+        foreach my $item_value ( $list_element->fetch_all_values ) {
+            return 1 if $item_value =~ $regexp;
+        }
+        return 0;
+    };
 }
 
 sub _remove_when_on_node_list ($self, $element, $check, $inst, $cmdref, @values) {
@@ -1586,15 +1638,35 @@ real C<\n> (LF in Unix).
 =item xxx:.select(yy op zz)
 
 B<Only for list of nodes.> Go down using the C<xxx> list and select
-nodes where the value at path C<yy> matches C<zz>. The path C<yy> is
-evaluated in each candidate node with
-L<Config::Model::Role::Grab/grab_value>, so it may contain several
-steps (e.g. C<Files:0>). C<yy> and C<zz> may be single- or
-double-quoted. Quotes are required if the path or value contains
-spaces.
+nodes according to the operator C<op>:
 
-Only the C<eq> operator is supported. Using another operator raises an
-exception.
+=over
+
+=item C<eq>
+
+C<yy> is a path evaluated in each candidate node with
+L<Config::Model::Role::Grab/grab_value>, so it may contain several
+steps (e.g. C<Files:0>). Select nodes where the value at this path is
+equal to C<zz>.
+
+=item C<any_match>
+
+C<yy> is the name of an element of the candidate nodes which must be a
+C<list> of C<leaf> (i.e. C<type> C<list> and C<cargo_type> C<leaf>).
+Select nodes where at least one value of this list matches the Perl
+regular expression C<zz>. For instance:
+
+  FileStanza:.select(Files any_match "\.c$")
+
+selects the C<FileStanza> nodes where one of the C<Files> entries
+matches C<\.c$>.
+
+=back
+
+C<yy> and C<zz> may be single- or double-quoted. Quotes are required if
+the path or value contains spaces.
+
+Using another operator raises an exception.
 
 The select expression must be a single argument. A comma-separated
 list of arguments raises an exception.

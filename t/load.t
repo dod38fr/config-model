@@ -726,6 +726,38 @@ subtest "test .select failure with more than one argument" => sub {
         "select with two arguments is rejected";
 };
 
+subtest "test .select() with any_match operator" => sub {
+    $root->load('FileStanza:.clear');
+    $root->load(q!FileStanza:0 short-name=first Files:="foo.c","foo.h" - !.
+               q!FileStanza:1 short-name=second Files:="bar.h" - !.
+               q!FileStanza:2 short-name=third Files:="baz.c"!);
+    ok(1, "test init done");
+
+    # select nodes where any value of the Files list matches the regexp
+    $root->load(q!FileStanza:.select(Files any_match "\.c$") short-name=selected!);
+    is($root->grab_value('FileStanza:0 short-name'), 'selected', "any_match selected node 0");
+    is($root->grab_value('FileStanza:1 short-name'), 'second', "any_match left node 1 alone");
+    is($root->grab_value('FileStanza:2 short-name'), 'selected', "any_match selected node 2");
+
+    $root->load(q!FileStanza:.select(Files any_match "\.h$") short-name=has_header!);
+    is($root->grab_value('FileStanza:0 short-name'), 'has_header', "any_match selected node 0");
+    is($root->grab_value('FileStanza:1 short-name'), 'has_header', "any_match selected node 1");
+    is($root->grab_value('FileStanza:2 short-name'), 'selected', "any_match left node 2 alone");
+
+    # the element must be a list of leaves
+    throws_ok {
+        $root->load(q!FileStanza:.select(short-name any_match "foo") short-name=bad!);
+    }
+    qr/must be a list of leaves/,
+        "any_match rejects a leaf element";
+
+    throws_ok {
+        $root->load(q!FileStanza:.select(does_not_exist any_match "foo") short-name=bad!);
+    }
+    qr/element 'does_not_exist' not found/,
+        "any_match rejects an unknown element";
+};
+
 subtest "test .remove_when() with multiple matches" => sub {
     $root->load('olist2:.clear olist2:0 aa2=zv ab2=bv1 - olist2:1 aa2=zv ab2=cv2 - '
             .'olist2:2 aa2=nozv ab2=cv3');
