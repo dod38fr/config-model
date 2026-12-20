@@ -1,5 +1,22 @@
 {{$NEXT}}
 
+2.170 2026-12-20
+
+  New features:
+    * on Config::Model::Loader load string:
+      * add .remove_when() function
+      * add .select() function
+      * Allow calling .sort() on a list of nodes
+    * Grab: add .select() function in step string
+
+  Bug fixes:
+    * Loader: warn when a leaf element is used without subaction
+    * Loader: fix select to skip instruction when no match is found
+    * Loader: fix .foreach_match behavior when no match is found
+
+  Documentation:
+    * ListId: update documentation on sort_algorithm method
+
 2.169 2026-11-17
 
   New features:
