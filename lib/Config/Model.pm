@@ -713,7 +713,7 @@ sub translate_legacy_accept_info ($self, $config_class_name, $accept_info) {
 
     # now check if name is provided
     foreach my $item (@new) {
-        if (not defined $item->{name} and not defined $item->{pattern}) {
+        if (not defined $item->{name} and defined $item->{pattern}) {
             $self->show_legacy_issue(
                 "$config_class_name class: accept attribute should feature a name parameter, using pattern instead",
                 "note"
@@ -741,6 +741,11 @@ sub extract_accept_parameter ($self, $config_class_name, $model, $raw_model) {
 
     foreach my $info ($accept_info->@*) {
         my $name = delete $info->{name};
+        if (not $name) {
+            Config::Model::Exception::ModelDeclaration->throw(
+                error => "create class $config_class_name: Missing name attribute for accept spec"
+            );
+        }
         my $pattern = $info->{pattern};
         if (not $pattern) {
             Config::Model::Exception::ModelDeclaration->throw(
