@@ -8,6 +8,10 @@ use Test::File::Contents;
 use Test::Memory::Cycle;
 use Config::Model;
 use Config::Model::Tester::Setup qw/init_test  setup_test_dir/;
+use v5.20;
+
+use feature qw/postderef signatures/;
+no warnings qw/experimental::postderef experimental::signatures/;
 
 use warnings;
 
@@ -27,9 +31,7 @@ for (@with_semicolon_comment) { s/#/;/; } ;
 for (@with_one_semicolon_comment) { s/# foo2/; foo2/; } ;
 
 # models are stored in t/lib/test_ini_backend_model.pl
-sub init_backend_test {
-    my ($test_class, $test_data, $instance_name, $config_dir) = @_;
-
+sub init_backend_test ($test_class, $test_data, $instance_name, $config_dir = undef) {
     my @orig      = @$test_data ;
 
     ok( 1, "Starting $test_class tests" );
@@ -61,9 +63,7 @@ sub init_backend_test {
     return ($model, $i_test, $wr_dir, $conf_file);
 }
 
-sub finish {
-    my ($test_class, $instance_name, $wr_dir, $model, $i_test) = @_;
-
+sub finish ($test_class, $instance_name, $wr_dir, $model, $i_test) {
     my $orig = $i_test->config_root->dump_tree;
     print $orig if $trace;
 
@@ -77,7 +77,7 @@ sub finish {
     my $etc2 = $wr_dir2->child('etc');
     $etc2->mkpath;
     my $conf_file2 = $etc2->child('test.ini');
-    note "copying $ini_file in $conf_file2";
+    note "finish: copying $ini_file in $conf_file2";
     $ini_file->copy( $conf_file2 );
 
     my $i2_test = $model->instance(
@@ -100,40 +100,44 @@ sub finish {
 }
 
 my %test_setup = (
-    IniTest  => [ \@with_hash_comment,          'class1' ],
-    IniTest2 => [ \@with_semicolon_comment,     'class1' ],
-    IniTest3 => [ \@with_one_semicolon_comment, 'class1' ],
-    AutoIni  => [ \@with_hash_comment,          'class1' ],
-    MyClass  => [ \@with_hash_comment,          'any_ini_class:class1' ]
+    IniTest  => [ 'hash (#)',      \@with_hash_comment,          'class1' ],
+    IniTest2 => [ 'semicolon',     \@with_semicolon_comment,     'class1' ],
+    IniTest3 => [ 'one semicolon', \@with_one_semicolon_comment, 'class1' ],
+    AutoIni  => [ 'hash (#)',      \@with_hash_comment,          'class1' ],
+    MyClass  => [ 'hash (#)',      \@with_hash_comment,          'any_ini_class:class1' ]
 );
 
 foreach my $test_class ( sort keys %test_setup ) {
-    my ($model, $i_test, $wr_dir) = init_backend_test($test_class, $test_setup{$test_class}[0], "test_inst_for_$test_class");
+    my ($label, $test_data, $test_path) = $test_setup{$test_class}->@*;
 
-    my $test_path = $test_setup{$test_class}[1];
+    subtest "test ini file with $label command on $test_class" => sub {
+        my ($model, $i_test, $wr_dir) = init_backend_test($test_class, $test_data,
+                                                          "test_inst_for_$test_class");
 
-    my $i_root = $i_test->config_root;
+        my $i_root = $i_test->config_root;
 
-    $i_root->load("bar:0=\x{263A}");    # utf8 smiley
-    is(
-        $i_root->annotation,
-        "some global comment with embedded '#' and stuff",
-        "check global comment"
-    );
-    is( $i_root->grab($test_path)->annotation, "class1 comment", "check $test_path comment" );
-    is( $i_root->grab($test_path)->backend_support_annotation, 1, "check support annotation " );
+        $i_root->load("bar:0=\x{263A}"); # utf8 smiley
+        is(
+            $i_root->annotation,
+            "some global comment with embedded '#' and stuff",
+            "check global comment"
+        );
+        is( $i_root->grab($test_path)->annotation, "class1 comment", "check $test_path comment" );
+        is( $i_root->grab($test_path)->backend_support_annotation, 1, "check support annotation " );
 
-    my $lista_obj = $i_root->grab($test_path)->fetch_element('lista');
-    is( $lista_obj->annotation, '', "check $test_path lista comment" );
+        my $lista_obj = $i_root->grab($test_path)->fetch_element('lista');
+        is( $lista_obj->annotation, '', "check $test_path lista comment" );
 
-    foreach my $i ( 1 .. 3 ) {
-        my $elt = $lista_obj->fetch_with_id( $i - 1 );
-        is( $elt->fetch,      "lista$i",         "check lista[$i] content" );
-        is( $elt->annotation, "lista$i comment", "check lista[$i] comment" );
-    }
+        foreach my $i ( 1 .. 3 ) {
+            my $elt = $lista_obj->fetch_with_id( $i - 1 );
+            is( $elt->fetch,      "lista$i",         "check lista[$i] content" );
+            is( $elt->annotation, "lista$i comment", "check lista[$i] comment" );
+        }
 
-    finish ($test_class, "test_inst2_for_$test_class", $wr_dir, $model,$i_test);
+        finish ($test_class, "test_inst2_for_$test_class", $wr_dir, $model,$i_test);
+    };
 }
+
 
 subtest "test ini file using a check list" => sub {
     #    IniCheck
