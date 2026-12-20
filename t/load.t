@@ -173,6 +173,19 @@ ok( $inst, "created dummy instance" );
 
 my $root;
 
+subtest "check lone element warning" => sub {
+    my $step = qq!a_string int_v=13!;
+    {
+        my $xp = Test::Log::Log4perl->expect(
+            ignore_priority => "info",
+            ['Loader', warn =>  qr/no action was found/]
+        );
+        $inst->load( step => $step );
+    }
+    $root = $inst->config_root;
+    is( $root->fetch_element('int_v')->fetch, 13, "check int_v" );
+};
+
 subtest "check with embedded \n" => sub {
     #  also check that instance can load before config_root is called
     my $step = qq!#"root cooment " std_id:ab X=Bv -\na_string="titi and\nfoo" !;

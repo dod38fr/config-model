@@ -1229,11 +1229,13 @@ sub _load_leaf {
     $self->_load_note( $element, $note, $inst, $cmdref, $cmd );
 
     if ( defined $action and $element->isa('Config::Model::Value')) {
+        # except for '~', $action is used for array or hash elements
         if ($action eq '~') {
             $self->_log_cmd($cmd, "Deleting %name.", $element );
             $element->store(value => undef, check => $check);
+            return 'ok';
         }
-        elsif ($action eq ':') {
+        if ($action eq ':') {
             Config::Model::Exception::Load->throw(
                 object  => $element,
                 command => $inst,
@@ -1252,7 +1254,10 @@ sub _load_leaf {
         }
     }
 
-    return 'ok' unless defined $subaction;
+    unless (defined $subaction) {
+        $logger->warn("Ignoring leaf $element_name call, no action was found.");
+        return 'ok';
+    }
 
     if ( $logger->is_debug ) {
         my $msg = defined $value ? $value : '<undef>';
