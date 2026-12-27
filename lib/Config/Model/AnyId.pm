@@ -422,7 +422,7 @@ around notify_change => sub ($orig, $self, %args) {
 #   checker if configured
 # - a deep_check (for lack of a better name): a also expensive check that involve index
 #   versus other part of the config tree. By default, no check is done. This is currently
-#   used only by DPkg model which check if the index value is used elsewhere
+#   used only by Dpkg model which checks if the index value is used elsewhere
 
 # Using plain check in this class is avoided because it's too generic, but a polymorphic
 # entry point is still needed, oh well...
