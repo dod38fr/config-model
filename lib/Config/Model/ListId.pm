@@ -463,6 +463,7 @@ sub remove {
     }
     $self->notify_change(note => $note);
     splice @{ $self->{data} }, $idx, 1;
+    $self->_reindex;
     return;
 }
 

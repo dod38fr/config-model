@@ -287,9 +287,10 @@ subtest "test move swap with node list" => sub {
     ;
     print $root->dump_tree( ) if $trace;
 
-    is( $ol->fetch_with_id(0)->fetch_element('X')->fetch, undef, "check before move" );
+    is( $ol->fetch_with_id(0)->fetch_element('X')->fetch, undef, "check before remove" );
     $ol->remove(0);
     print $root->dump_tree( ) if $trace;
+    is( $ol->fetch_with_id(0)->index_value, 0, "check index value after remove" );
     is( $ol->fetch_with_id(0)->fetch_element('X')->fetch, 'Bv', "check after move" );
 
     # test gist with
