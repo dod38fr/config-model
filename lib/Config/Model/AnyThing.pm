@@ -262,6 +262,19 @@ sub set_convert ($self, $arg_ref) {
     return;
 }
 
+sub remove_from_container ($self) {
+    # check container
+    my $ct =  $self->container_type;
+    if ($ct ne 'list' and $ct ne 'hash') {
+        Config::Model::Exception::User->throw(
+            object => $self,
+            error => "Cannot remove object from container of type $ct"
+        )
+    }
+    $self->container->remove($self->index_value);
+    return;
+}
+
 __PACKAGE__->meta->make_immutable;
 
 1;
@@ -436,6 +449,11 @@ L<Config::Model::DumpAsData> for details.
 
 Returns a string describing any issue with L<Config::Model::Warper> object.
 Returns '' if invoked on a tree object without warp specification.
+
+=head2 remove_from_container
+
+Remove this object from the containing hash or list. Triggers an error
+if this object is not contained in a hash or list.
 
 =head1 AUTHOR
 

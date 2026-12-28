@@ -529,6 +529,20 @@ subtest "test gist" => sub{
     is($h->fetch_gist, 'key_1,key_2,a_v...',"truncated gist");
 };
 
+subtest "remove_from_container" => sub {
+    my $h = $root->fetch_element('plain_hash');
+    $h->clear;
+    $h->fetch_with_id('1')->store('foo');
+    $h->fetch_with_id('2')->store('bar');
+    $h->fetch_with_id('3')->store('baz');
+
+    $h->fetch_with_id('2')->remove_from_container;
+    eq_or_diff( [ $h->fetch_all_values ], [qw/foo baz/], "check values" );
+    eq_or_diff( [ $h->fetch_all_indexes ], [qw/1 3/], "check indexes" );
+    is($h->fetch_size, 2, "element is removed, size changed");
+};
+
+
 memory_cycle_ok( $model, "check memory cycles" );
 
 done_testing;

@@ -492,6 +492,15 @@ subtest "insert_before" => sub {
     );
 };
 
+subtest "remove_from_container" => sub {
+    my $pl = $root->fetch_element('plain_list');
+    $pl->store_set(qw/foo bar baz/);
+    $pl->fetch_with_id(1)->remove_from_container;
+    eq_or_diff( [ $pl->fetch_all_values ], [qw/foo baz/], "check remove_from_container result" );
+    is($pl->fetch_size, 2, "element is removed, size changed");
+    is($pl->fetch_with_id(1)->index_value, 1, "next element index value updated");
+};
+
 subtest "insort" => sub {
     my $pl = $root->fetch_element('plain_list');
     my @set1 = qw/c1 e i1 j1 p1/;
