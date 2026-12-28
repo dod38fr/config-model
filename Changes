@@ -1,5 +1,14 @@
 {{$NEXT}}
 
+2.171 2026-12-28
+
+  New features:
+    * AnyThing: add remove_from_container method
+
+  Bug fixes:
+    * Node: apply fixes on lists with reversed key order
+    * ListId: Update index value after list item removal.
+
 2.170 2026-12-20
 
   New features:
