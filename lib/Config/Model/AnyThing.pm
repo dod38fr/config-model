@@ -271,6 +271,9 @@ sub remove_from_container ($self) {
             error => "Cannot remove object from container of type $ct"
         )
     }
+    # first clear the value so apply_fix is happy
+    $self->clear;
+    # then remove from container
     $self->container->remove($self->index_value);
     return;
 }
