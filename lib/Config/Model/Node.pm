@@ -1090,7 +1090,9 @@ sub apply_fixes ($self, $filter='' ) {
 
         return unless @keys;
 
-        map { $scanner->scan_list( $data_r, $node, $element, $_ ) } @keys;
+        # must apply fix in reverse to avoid issues when an item is
+        # removed (with splice) from the list
+        map { $scanner->scan_list( $data_r, $node, $element, $_ ) } reverse @keys;
         $node->fetch_element($element)->apply_fixes if $do_apply->($element);
     };
 
