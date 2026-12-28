@@ -447,8 +447,6 @@ sub swap {
     return;
 }
 
-#die "check index number after wap";
-
 sub remove {
     my $self = shift;
     my $idx  = shift;
