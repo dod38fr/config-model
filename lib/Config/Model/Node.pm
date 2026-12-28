@@ -1076,8 +1076,6 @@ sub apply_fixes ($self, $filter='' ) {
     my $fix_hash = sub {
         my ( $scanner, $data_r, $node, $element, @keys ) = @_;
 
-        return unless @keys;
-
         # leaves must be fixed before the hash, hence the
         # calls to scan_hash before apply_fixes
         map { $scanner->scan_hash( $data_r, $node, $element, $_ ) } @keys;
@@ -1087,8 +1085,6 @@ sub apply_fixes ($self, $filter='' ) {
 
     my $fix_list = sub {
         my ( $scanner, $data_r, $node, $element, @keys ) = @_;
-
-        return unless @keys;
 
         # must apply fix in reverse to avoid issues when an item is
         # removed (with splice) from the list
